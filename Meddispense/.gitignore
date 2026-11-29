@@ -1,0 +1,13 @@
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# macOS
+.DS_Store
+
+# Local Claude Code tooling
+.claude/
+
+# Runtime data generated on the device
+medicine_counts.csv

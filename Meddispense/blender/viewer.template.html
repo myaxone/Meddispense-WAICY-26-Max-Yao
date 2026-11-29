@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispenser Blender Model</title>
+<style>
+  :root { --paper:#ffffff; --ink:#111; --muted:#777; --ring:#0000001f; --hover:#0000000a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #view { position: fixed; inset: 0; }
+  header { position: fixed; top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; pointer-events: none; font: 11px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  #readout { color: var(--ink); }
+  aside { position: fixed; left: 16px; top: 52px; bottom: 96px; width: 230px; overflow: auto; display: flex; flex-direction: column; gap: 5px; }
+  .part { text-align: left; padding: 5px 10px; border: 0; border-radius: 999px; background: #fffc; color: var(--muted); font: 12.5px/1.3 inherit; font-family: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+  .part:hover, .part[data-on] { color: var(--ink); background: var(--hover); }
+  .part[data-on] { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .part span { font: 10px ui-monospace, Menlo, monospace; color: var(--muted); margin-right: 6px; }
+  footer { position: fixed; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font: 10.5px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  footer button { height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; letter-spacing: .12em; cursor: pointer; }
+  footer button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
+  input[type=range] { width: min(320px, 50vw); accent-color: var(--ink); }
+  @media (max-width: 640px) { aside { top: auto; bottom: 120px; left: 8px; right: 8px; width: auto; height: 96px; flex-direction: row; flex-wrap: wrap; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="view"></div>
+<header><span>Fig 2 · Blender model · six-hopper pill dispenser</span><span id="readout">assembled</span></header>
+<aside id="parts"></aside>
+<footer>
+  <button id="toggle">Take apart</button>
+  <label>Explode <input id="explode" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <button class="ghost" id="reset">Reset view</button>
+  <span>Drag to orbit · scroll to zoom · click a part</span>
+</footer>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const GLB_B64 = "__GLB__";
+const PIECES = __PIECES__;
+const STAGGER = PIECES.map(p => p.id);
+
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0xffffff, 1);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(24, 1, 0.01, 20);
+const HOME = { pos: new THREE.Vector3(0.65, 1.25, -2.45), target: new THREE.Vector3(0, 0.3, 0) };
+camera.position.copy(HOME.pos);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME.target); controls.enableDamping = true; controls.zoomToCursor = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbdbdbd, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-2, 3, 2); scene.add(key);
+
+const TONES = { M_Clay: 0xf4f4f2, M_ClayGrey: 0xc4c4c2, M_Ink: 0x1a1a1a, M_Glass: 0xffffff };
+const parts = [];          // { piece, mesh, lines, rest, move, mat }
+const bytes = Uint8Array.from(atob(GLB_B64), c => c.charCodeAt(0));
+new GLTFLoader().parse(bytes.buffer, '', gltf => {
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const name = o.material.name;
+    const glass = name === 'M_Glass';
+    const mat = new THREE.MeshLambertMaterial({ color: TONES[name] ?? 0xeeeeee, transparent: true, opacity: glass ? 0.22 : 1, depthWrite: !glass, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    o.material = mat;
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 28), new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: glass ? 0.55 : 1 }));
+    o.add(lines);
+    const host = o.userData.piece ? o : o.parent;
+    const ud = host.userData;
+    const m = ud.explode || [0, 0, 0];
+    parts.push({ piece: ud.piece || 'stand', obj: host, mesh: o, lines, mat, base: mat.color.getHex(), rest: host.position.clone(), move: new THREE.Vector3(m[0], m[2], -m[1]), glass });
+  });
+  scene.add(gltf.scene);
+  apply();
+});
+
+const ui = document.getElementById('parts');
+const readout = document.getElementById('readout');
+const ORDER = PIECES.filter(p => p.id !== 'stand');
+ORDER.forEach((p, i) => {
+  const b = document.createElement('button');
+  b.className = 'part'; b.dataset.part = p.id;
+  b.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>${p.name}`;
+  b.onclick = () => select(selected === p.id ? null : p.id, true);
+  ui.appendChild(b);
+});
+
+let t = 0, target = 0, selected = null;
+const slider = document.getElementById('explode');
+const toggle = document.getElementById('toggle');
+const ease = x => x * x * (3 - 2 * x);
+const SPAN = 0.55;
+const shareOf = (piece, u) => {
+  const k = STAGGER.indexOf(piece) / (STAGGER.length - 1);
+  return ease(THREE.MathUtils.clamp(u * (1 + SPAN) - SPAN * k, 0, 1));
+};
+function apply() {
+  for (const p of parts) {
+    if (p.mesh !== p.obj && p.obj.userData._done === t) continue;
+    p.obj.position.copy(p.rest).addScaledVector(p.move, shareOf(p.piece, t));
+    p.obj.userData._done = t;
+  }
+  slider.value = t;
+  toggle.textContent = target > 0.5 ? 'Put together' : 'Take apart';
+  readout.textContent = selected ? PIECES.find(p => p.id === selected).say : t > 0.99 ? `apart · ${ORDER.length} assemblies` : t < 0.01 ? 'assembled · 6 hoppers' : (target > t ? 'taking apart' : 'closing up');
+}
+function select(id, open) {
+  selected = id;
+  if (id && open && target < 0.5) target = 1;
+  for (const p of parts) {
+    const on = !id || p.piece === id;
+    p.mat.color.setHex(id && p.piece === id && !p.glass ? 0x2a2a2a : p.base);
+    p.mat.opacity = p.glass ? (on ? 0.22 : 0.08) : (on ? 1 : 0.18);
+    p.mat.depthWrite = !p.glass && on;
+    p.lines.material.opacity = on ? (p.glass ? 0.55 : 1) : 0.12;
+  }
+  document.querySelectorAll('.part').forEach(b => b.toggleAttribute('data-on', b.dataset.part === id));
+  apply();
+}
+toggle.onclick = () => { target = target > 0.5 ? 0 : 1; if (!target) select(null); };
+slider.oninput = () => { t = target = Number(slider.value); apply(); };
+document.getElementById('reset').onclick = () => { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); };
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(parts.filter(p => p.mat.opacity > 0.5).map(p => p.mesh), false)[0];
+  const p = hit && parts.find(q => q.mesh === hit.object);
+  select(p && p.piece !== 'stand' ? (selected === p.piece ? null : p.piece) : null, true);
+});
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); toggle.click(); }
+  if (e.key === 'Escape') { target = 0; select(null); }
+});
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+let last = performance.now();
+const h = new URLSearchParams(location.hash.slice(1));
+if (h.has('apart')) t = target = 1;
+if (h.get('part')) select(h.get('part'), true);
+(function loop() {
+  const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now;
+  if (Math.abs(target - t) > 1e-4) { t += Math.sign(target - t) * Math.min(Math.abs(target - t), dt / 1.4); apply(); }
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+})();
+window.__dp = { get t() { return t; }, parts };
+</script>
+</body>
+</html>
