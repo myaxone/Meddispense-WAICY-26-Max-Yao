@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedDispense</title>
+<meta name="description" content="MedDispense: a six-chamber medication dispenser for people living with dementia, with a laser pill counter and a camera check after every dose.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<script>
+// design switches: defaults baked in by make_site.py, overridable with ?theme=dark&weight=medium...
+(function () {
+  const cfg = Object.assign(__CFG__, Object.fromEntries(new URLSearchParams(location.search)));
+  for (const k in cfg) document.documentElement.dataset[k] = cfg[k];
+  window.CFG = cfg;
+})();
+</script>
+<style>
+:root {
+  --bg: #f4f4f2; --bg-2: #eaeae7; --bg-3: #ffffff;
+  --ink: #0c0c0c; --ink-2: #4b4b48; --ink-3: #8c8c88;
+  --line: rgba(0, 0, 0, .1); --line-2: rgba(0, 0, 0, .2);
+  --inv: #ffffff;
+  --hw: 300; --track: -.045em;
+  --sans: "Geist", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --serif: "Instrument Serif", Georgia, serif;
+}
+[data-theme="dark"] {
+  --bg: #000000; --bg-2: #0e0e0e; --bg-3: #161616;
+  --ink: #f2f2ef; --ink-2: #a9a9a5; --ink-3: #6b6b68;
+  --line: rgba(255, 255, 255, .12); --line-2: rgba(255, 255, 255, .24);
+  --inv: #000000;
+}
+[data-weight="medium"] { --hw: 500; --track: -.04em; }
+/* accent colour (one hue, used sparingly) + warm/neutral blacks */
+:root { --acc: var(--ink); --acc-ink: var(--inv); }
+[data-hue="terracotta"] { --acc: #e07a52; --acc-ink: #160d08; }
+[data-hue="sage"] { --acc: #93bb9c; --acc-ink: #0d140f; }
+[data-hue="amber"] { --acc: #e6a94f; --acc-ink: #171006; }
+[data-hue="teal"] { --acc: #74ead4; --acc-ink: #04120e; }
+[data-theme="dark"][data-tone="warm"] {
+  --bg: #0f0d0b; --bg-2: #181512; --bg-3: #201c18;
+  --ink: #f3eee6; --ink-2: #b6aea2; --ink-3: #7c756b;
+  --line: rgba(255, 240, 220, .11); --line-2: rgba(255, 240, 220, .22);
+}
+[data-theme="light"][data-tone="warm"] { --bg: #f5f1ea; --bg-2: #ebe5db; --ink: #15120e; --ink-2: #4f4940; --ink-3: #8d8579; }
+/* minimal: labels, serif words, progress, focus */
+.head .label, .panel .top .label:first-child, .step.intro .label, .hero .label { color: var(--acc); }
+em.acc { color: var(--acc); }
+.hud .bar i, .rail a.on i { background: var(--acc); }
+.rail a.on { color: var(--acc); }
+.brand i::after { background: var(--acc); }
+.brand i { border-color: var(--acc); }
+/* more: also buttons, key numbers, bars, rules */
+[data-pop="more"] .btn:not(.line) { background: var(--acc); color: var(--acc-ink); }
+[data-pop="more"] .stat strong, [data-pop="more"] .lvl strong { color: var(--acc); }
+[data-pop="more"] .stat, [data-pop="more"] .col, [data-pop="more"] .future div { border-top-color: var(--acc); }
+[data-pop="more"] .lvl .fill { background: var(--acc); } [data-pop="more"] .lvl .what { color: var(--acc-ink); }
+[data-pop="more"] .slot .s::before { background: var(--acc); } [data-pop="more"] .slot.missed .s::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--acc); } [data-pop="more"] .slot.doubled .s::before { box-shadow: 6px 0 0 var(--acc); }
+[data-pop="more"] .cup i { background: var(--acc); }
+[data-hero="photo"][data-pop="more"] .hero .btn:not(.line) { background: var(--acc); color: var(--acc-ink); }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+
+#stage { position: fixed; inset: 0; z-index: 0; transition: opacity .3s; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+main { position: relative; z-index: 3; }
+
+/* nav: floating pill, or AirPods-style full-width bar */
+.nav { position: fixed; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+[data-nav="pill"] .nav { top: 16px; left: 50%; transform: translateX(-50%); width: min(920px, calc(100% - 32px)); padding: 7px 7px 7px 20px; border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); box-shadow: inset 0 0 0 1px var(--line); }
+[data-nav="bar"] .nav { top: 0; left: 0; right: 0; height: 52px; padding: 0 max(24px, calc(50% - 590px));
+  background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font: 500 15px/1 var(--sans); letter-spacing: -.01em; text-decoration: none; }
+.brand i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink); position: relative; }
+.brand i::after { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--ink); }
+.nav ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+.nav ul a { font: 400 13px/1 var(--sans); color: var(--ink-2); text-decoration: none; transition: color .2s; }
+.nav ul a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 999px; cursor: pointer; text-decoration: none;
+  background: var(--ink); color: var(--inv); font: 500 13.5px/1 var(--sans); border: 0; transition: opacity .2s; }
+.btn:hover { opacity: .82; }
+.btn.line { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.btn.line:hover { box-shadow: inset 0 0 0 1px var(--ink); opacity: 1; }
+[data-nav="bar"] .nav .btn { height: 30px; padding: 0 14px; font-size: 12.5px; }
+
+/* type */
+.label { display: inline-block; font: 400 11.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1, h2, h3 { margin: 0; font-family: var(--sans); font-weight: var(--hw); letter-spacing: var(--track); }
+h1 { font-size: clamp(48px, 7.6vw, 112px); line-height: .98; }
+h2 { font-size: clamp(38px, 5vw, 72px); line-height: 1.02; }
+h3 { font-size: 21px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
+em.acc { font-style: normal; }
+[data-accent="serif"] em.acc { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.01em; }
+.lede { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.55; color: var(--ink-2); max-width: 34em; margin: 0; }
+.wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+section.solid { background: var(--bg); position: relative; border-top: 1px solid var(--line); }
+.pad { padding: clamp(96px, 15vh, 170px) 0; }
+/* Neuralink-style split head: title left, copy right */
+.head { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; align-items: end; }
+.head .label { grid-column: 1 / -1; }
+.head .lede { justify-self: end; }
+
+/* hero */
+.hero { min-height: 100vh; display: flex; align-items: center; position: relative; padding-top: 60px; }
+.hero .wrap { display: grid; gap: 30px; }
+.hero .wrap > * { max-width: 600px; }
+.hero h1 span { color: var(--ink-3); }
+.hero h1 .cursor { display: inline-block; width: .06em; height: .8em; margin-left: .06em; background: currentColor; color: var(--ink-3); vertical-align: -.04em; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.facts { display: flex; gap: 32px; flex-wrap: wrap; font: 400 11.5px/1.4 var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.facts b { display: block; font: 400 24px/1.2 var(--sans); color: var(--ink); letter-spacing: -.02em; text-transform: none; }
+.hero .photo-bg { display: none; }
+[data-hero="photo"] .hero { align-items: flex-end; padding-bottom: 72px; color: #fff; background: #000; overflow: hidden; }
+[data-hero="photo"] .hero .photo-bg { display: block; position: absolute; inset: 0; background: center 45% / cover no-repeat url(assets/prototype-front.jpg); filter: grayscale(1); }
+[data-hero="photo"] .hero .photo-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.82), rgba(0,0,0,.45) 45%, rgba(0,0,0,0) 75%), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 30%, rgba(0,0,0,.6)); }
+@media (max-width: 960px) { [data-hero="photo"] .hero .photo-bg::after { background: linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.35) 30%, rgba(0,0,0,.9) 62%); } }
+[data-hero="photo"] .hero .wrap { position: relative; }
+[data-hero="photo"] .hero h1 span, [data-hero="photo"] .hero .facts, [data-hero="photo"] .hero .label { color: rgba(255,255,255,.62); }
+[data-hero="photo"] .hero .facts b { color: #fff; }
+[data-hero="photo"] .hero .lede { color: rgba(255,255,255,.82); }
+[data-hero="photo"] .hero .btn { background: #fff; color: #000; }
+[data-hero="photo"] .hero .btn.line { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+
+/* problem */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 80px; }
+.stat { border-top: 1px solid var(--ink); padding-top: 20px; }
+.stat strong { display: block; font-family: var(--sans); font-weight: var(--hw); font-size: clamp(56px, 6.5vw, 96px); line-height: 1; letter-spacing: -.05em; }
+.stat span { display: block; margin-top: 12px; color: var(--ink-2); }
+.day { margin-top: 72px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.slot { padding: 20px 24px 20px 0; display: flex; justify-content: space-between; align-items: center; }
+.slot + .slot { border-left: 1px solid var(--line); padding-left: 24px; }
+.slot .t { font: 400 13px/1 var(--mono); color: var(--ink-3); }
+.slot .s { font: 500 15px/1 var(--sans); display: flex; align-items: center; gap: 9px; }
+.slot .s::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+.slot.missed .s::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.slot.doubled .s::before { box-shadow: 6px 0 0 var(--ink); margin-right: 6px; }
+.day-cap { margin-top: 14px; }
+
+/* motivation */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.photo { margin: 0; }
+.photo img { border-radius: 4px; filter: grayscale(1) contrast(1.05); }
+.photo figcaption { margin-top: 12px; }
+.rows { margin-top: 36px; border-top: 1px solid var(--line); }
+.rows div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.rows b { font: 400 12px/1.7 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+.rows span { color: var(--ink-2); }
+
+/* story */
+.story { position: relative; }
+.step { min-height: 100vh; display: flex; align-items: center; }
+.panel { width: min(430px, 100%); opacity: .12; transform: translateY(24px); transition: opacity .6s, transform .7s cubic-bezier(.2, .7, .2, 1); }
+[data-panel="card"] .panel { padding: 30px 30px 26px; border-radius: 6px; background: color-mix(in srgb, var(--bg-3) 82%, transparent);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px var(--line); }
+.step.on .panel { opacity: 1; transform: none; }
+.panel .top { display: flex; justify-content: space-between; align-items: baseline; }
+.panel h2 { font-size: clamp(36px, 3.6vw, 54px); margin: 18px 0 16px; }
+.panel p { margin: 0; color: var(--ink-2); }
+.specs { margin: 26px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.specs li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.specs li b { font: 400 11.5px/1.8 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.inset { display: flex; gap: 14px; align-items: center; margin-top: 22px; }
+.inset img { width: 84px; height: 64px; object-fit: contain; border-radius: 4px; background: #fff; padding: 4px; filter: grayscale(1); box-shadow: inset 0 0 0 1px var(--line); }
+.inset span { font-size: 13px; color: var(--ink-3); }
+.step.intro .panel { width: min(560px, 100%); background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; }
+.step.intro h2 { font-size: clamp(46px, 5.8vw, 84px); }
+
+.rail { position: fixed; right: 28px; top: 50%; transform: translateY(-50%); z-index: 6; display: grid; gap: 2px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.rail.show { opacity: 1; pointer-events: auto; }
+.rail a { display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-decoration: none; font: 400 11px/1 var(--mono); letter-spacing: .04em; color: var(--ink-3); padding: 4px 0; transition: color .3s; }
+.rail a i { width: 12px; height: 1px; background: currentColor; transition: width .3s; }
+.rail a span { opacity: 0; transition: opacity .3s; }
+.rail:hover a span, .rail a.on span { opacity: 1; }
+.rail a.on { color: var(--ink); } .rail a.on i { width: 26px; }
+.hud { position: fixed; left: max(24px, calc(50% - 590px)); bottom: 24px; z-index: 6; font: 400 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3);
+  display: flex; gap: 14px; align-items: center; opacity: 0; transition: opacity .4s; }
+.hud.show { opacity: 1; }
+.hud b { color: var(--ink); font-weight: 400; }
+.hud .bar { width: 120px; height: 1px; background: var(--line-2); }
+.hud .bar i { display: block; height: 1px; width: 0; background: var(--ink); }
+
+/* AI */
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 80px; border-top: 1px solid var(--line); }
+.flow div { padding: 22px 22px 0 0; }
+.flow div + div { padding-left: 22px; border-left: 1px solid var(--line); }
+.flow h3 { margin: 16px 0 6px; font-size: 18px; }
+.flow p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+.states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 64px; }
+.state { padding: 26px; border-radius: 6px; background: var(--bg-2); display: grid; gap: 22px; }
+.state h3 { font-size: 18px; margin-bottom: 4px; }
+.state p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+.cup { width: 72px; height: 56px; position: relative; }
+.cup::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 4px; height: 36px; border: 1.5px solid var(--ink); border-top: 0; border-radius: 0 0 12px 12px; }
+.cup i { position: absolute; width: 9px; height: 17px; border-radius: 6px; bottom: 7px; background: var(--ink); }
+.cup i:nth-child(1) { left: 24px; transform: rotate(70deg); } .cup i:nth-child(2) { left: 36px; transform: rotate(-20deg); }
+.cup.none::after { border-style: dashed; border-color: var(--ink-3); }
+.note { margin-top: 28px; }
+
+/* app */
+.phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 80px; }
+.phone { border-radius: 34px; padding: 9px; background: #0c0c0c; box-shadow: 0 0 0 1px var(--line); }
+.phone > div { border-radius: 26px; background: #fafaf9; color: #0c0c0c; padding: 22px 18px; min-height: 420px; font-size: 14px; }
+.ph-head { font: 400 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8c8c88; margin-bottom: 14px; }
+.phone h4 { font: 500 22px/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 4px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 10px; background: #ececea; margin: 18px 0 14px; font-weight: 500; font-size: 13px; text-align: center; }
+.seg span { padding: 8px; border-radius: 7px; } .seg span:first-child { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.field { padding: 12px 14px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #e1e1de; margin-bottom: 10px; color: #4b4b48; }
+.pbtn { margin-top: 10px; padding: 13px; border-radius: 10px; background: #0c0c0c; color: #fff; text-align: center; font-weight: 500; }
+.dose { margin-top: 16px; padding: 16px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px #e1e1de; }
+.dose .row { display: flex; justify-content: space-between; align-items: baseline; }
+.dose big { font: 500 28px/1 var(--sans); letter-spacing: -.03em; }
+.win { margin: 14px 0 6px; height: 6px; border-radius: 6px; background: #ececea; position: relative; }
+.win i { position: absolute; left: 38%; width: 30%; top: 0; bottom: 0; border-radius: 6px; background: #0c0c0c; }
+.small { font-size: 12px; color: #8c8c88; }
+.pt { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #ececea; }
+.pt .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 500; font-size: 12px; background: #ececea; }
+.pt .st { font-size: 11px; font-weight: 500; padding: 5px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px #d4d4d0; }
+.pt .st.warn { background: #0c0c0c; color: #fff; box-shadow: none; }
+.phone-cap { display: block; margin-top: 18px; text-align: center; }
+
+/* lists */
+.steps { margin-top: 40px; border-top: 1px solid var(--line); }
+.steps div { display: grid; grid-template-columns: 52px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.steps b { font: 400 12px/1.9 var(--mono); color: var(--ink-3); }
+.steps h3 { font-size: 18px; margin-bottom: 2px; }
+.steps p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 80px; }
+.col { border-top: 1px solid var(--ink); padding-top: 22px; }
+.col h3 { margin: 14px 0 16px; }
+.col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; color: var(--ink-2); font-size: 15px; }
+.col li { padding-left: 18px; position: relative; }
+.col li::before { content: ""; position: absolute; left: 0; top: .78em; width: 8px; height: 1px; background: var(--ink-3); }
+
+/* market */
+.funnel { margin-top: 80px; border-top: 1px solid var(--line); }
+.lvl { display: grid; grid-template-columns: 110px 1fr 150px; gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.lvl .track { height: 36px; position: relative; }
+.lvl .fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 2px; transform-origin: left; }
+.lvl .what { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13.5px; color: var(--inv); white-space: nowrap; }
+.lvl .what.out { color: var(--ink-2); left: calc(var(--w) + 14px); }
+.lvl strong { font-family: var(--sans); font-weight: var(--hw); font-size: 34px; line-height: 1; letter-spacing: -.04em; text-align: right; }
+
+.future { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 80px; }
+.future div { border-top: 1px solid var(--ink); padding-top: 20px; }
+.future h3 { margin: 40px 0 8px; }
+.future p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.prio { margin-top: 64px; }
+.prio .rows div { grid-template-columns: 260px 1fr; }
+.prio .rows b { font: 500 16px/1.5 var(--sans); text-transform: none; letter-spacing: -.01em; color: var(--ink); }
+
+.close { min-height: 90vh; display: flex; align-items: center; text-align: center; border-top: 1px solid var(--line); background: var(--bg); position: relative; }
+.close h2 { font-size: clamp(48px, 7vw, 104px); line-height: 1; }
+.close h2 span { color: var(--ink-3); }
+footer { position: relative; z-index: 3; background: var(--bg); border-top: 1px solid var(--line); padding: 28px 0 40px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.reveal.in { opacity: 1; transform: none; }
+#loader { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); transition: opacity .8s, visibility .8s; }
+#loader.done { opacity: 0; visibility: hidden; }
+#loader i { display: block; width: 140px; height: 1px; margin-top: 16px; background: var(--line-2); position: relative; overflow: hidden; }
+#loader i::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--ink); animation: load 1.2s ease-in-out infinite; }
+@keyframes load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* ---------- round 3 interactions ---------- */
+/* text-roll buttons: letters roll up in sequence, arrow slides through */
+.btn .roll { display: inline-flex; overflow: hidden; height: 1.15em; line-height: 1.15; }
+.btn .ch { display: inline-block; white-space: pre; transition: transform .38s cubic-bezier(.6,0,.2,1); transition-delay: calc(var(--i) * 16ms); text-shadow: 0 1.15em 0 currentColor; }
+.btn:hover .ch, .btn:focus-visible .ch { transform: translateY(-1.15em); }
+.btn .ar { position: relative; width: 26px; height: 26px; margin-right: -10px; border-radius: 50%; background: var(--acc-ink); color: var(--acc); overflow: hidden; display: grid; place-items: center; font-size: 13px; }
+.btn.line .ar { background: var(--ink); color: var(--bg); }
+.btn .ar i { position: absolute; font-style: normal; transition: transform .38s cubic-bezier(.6,0,.2,1); }
+.btn .ar i:last-child { transform: translateX(-160%); }
+.btn:hover .ar i:first-child { transform: translateX(160%); } .btn:hover .ar i:last-child { transform: none; }
+.btn:active { transform: scale(.97); }
+.btn { transition: opacity .2s, transform .16s; }
+[data-nav="bar"] .nav .btn .ar { width: 20px; height: 20px; font-size: 11px; margin-right: -8px; }
+
+/* odometer digits */
+.stat strong.odo { display: flex; align-items: flex-start; line-height: 1; }
+.stat .odo .d { display: block; position: relative; height: 1em; overflow: hidden; margin: 0; color: inherit; }
+.stat .odo .d .sz { display: block; visibility: hidden; font-style: normal; line-height: 1; }
+.stat .odo .d > span { position: absolute; left: -.2em; right: -.2em; top: 0; text-align: center; display: flex; flex-direction: column; margin: 0; color: inherit; transition: transform 1.7s cubic-bezier(.2,.75,.15,1); }
+.stat .odo .d > span > span { display: block; height: 1em; line-height: 1; margin: 0; color: inherit; }
+
+/* dose-day timeline: the page as a 24 h day */
+.trace { position: fixed; left: max(24px, calc(50% - 590px)); right: max(24px, calc(50% - 590px)); bottom: 18px; height: 34px; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.trace.show { opacity: 1; }
+.trace::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: -26px; bottom: -18px; background: linear-gradient(transparent, var(--bg) 65%); z-index: -1; }
+.trace .rule { position: absolute; left: 0; right: 0; top: 20px; height: 1px; background: var(--line-2); }
+.trace .tick { position: absolute; top: 16px; width: 1px; height: 9px; background: var(--line-2); }
+.trace .hr { position: absolute; top: 28px; transform: translateX(-50%); font: 400 9.5px/1 var(--mono); color: var(--ink-3); }
+.trace .t-dose { position: absolute; top: 15px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); background: var(--bg); transition: background .3s, box-shadow .3s; }
+.trace .t-dose.on { background: var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 22%, transparent); }
+.trace .t-head { position: absolute; top: 8px; width: 2px; height: 24px; margin-left: -1px; background: var(--acc); }
+.trace .lbl { position: absolute; bottom: 27px; left: 0; transform: translateX(-50%); font: 400 10.5px/1 var(--mono); color: var(--acc); white-space: nowrap; letter-spacing: .04em; text-transform: uppercase; }
+.counter { position: fixed; right: max(24px, calc(50% - 590px)); bottom: 66px; z-index: 6; padding: 12px 16px 12px; border-radius: 6px; background: color-mix(in srgb, var(--bg-3) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 0 0 2px var(--acc), 0 0 0 4px color-mix(in srgb, var(--acc) 18%, transparent), 0 14px 40px -12px color-mix(in srgb, var(--acc) 45%, transparent); opacity: 0; transform: translateY(8px); transition: opacity .4s, transform .4s; pointer-events: none; min-width: 168px; }
+.counter .label { color: var(--acc); }
+.counter.flash-box { animation: boxflash .6s; } @keyframes boxflash { from { box-shadow: inset 0 0 0 2px var(--acc), 0 0 0 10px color-mix(in srgb, var(--acc) 35%, transparent), 0 14px 40px -12px var(--acc); } }
+.counter.show { opacity: 1; transform: none; }
+.counter b { display: block; font: 500 34px/1.05 var(--sans); letter-spacing: -.04em; color: var(--acc); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.counter b small { font-size: 16px; color: var(--ink-3); letter-spacing: -.01em; }
+.counter .flash { animation: cflash .5s; } @keyframes cflash { from { text-shadow: 0 0 18px var(--acc); } }
+.hud { display: none !important; }
+.rail { bottom: auto; }
+
+/* hardware intro numbers */
+.hwstats { margin-top: 30px; }
+.hwstats .stat { border-top: 1px solid var(--acc); padding-top: 14px; }
+.hwstats .stat strong { color: var(--acc); }
+.hwstats .lead strong { font-size: clamp(88px, 10vw, 150px); }
+.hwstats .lead > span { margin-top: 8px; font-size: 15px; }
+.hwstats .row { display: grid; grid-template-columns: repeat(3, auto); gap: 28px; margin-top: 26px; justify-content: start; }
+.hwstats .row strong { font-size: clamp(30px, 3vw, 42px); letter-spacing: -.04em; }
+.hwstats .row > .stat > span { margin-top: 6px; font-size: 12.5px; }
+.hwstats .odo .d, .hwstats .odo .d span, .hwstats .odo .sz { font: inherit !important; letter-spacing: inherit !important; text-transform: none !important; color: inherit !important; margin: 0 !important; line-height: 1 !important; }
+/* drag to take apart */
+.dragchip { display: inline-flex; gap: 8px; align-items: center; margin-top: 22px; font: 400 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.dragchip i { font-style: normal; display: inline-block; animation: nudge 1.6s ease-in-out infinite; color: var(--acc); }
+@keyframes nudge { 50% { transform: translateX(6px); } }
+body.dragging, body.dragging * { user-select: none !important; cursor: grabbing !important; }
+
+/* photo → 3D handoff */
+[data-hero="photo"] .hero { background: transparent; }
+[data-hero="photo"] .hero .photo-bg { transform-origin: 70% 45%; will-change: transform, opacity; }
+.hero .wrap { will-change: transform, opacity; }
+
+/* app phones fan out of a stack */
+.phones > div { will-change: transform; position: relative; }
+
+/* custom cursor (desktop only) */
+.cur-ring, .cur-dot { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.cur-ring { width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 1px solid var(--acc); display: grid; place-items: center; font: 500 10.5px/1 var(--sans); color: transparent; transition: width .22s, height .22s, margin .22s, background .22s, color .22s, opacity .2s; }
+.cur-ring.big { width: 58px; height: 58px; margin: -29px; background: var(--acc); color: var(--acc-ink); }
+.cur-dot { width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--acc); }
+html.on-part, html.on-part * { cursor: none !important; }
+html.on-part .cur-ring, html.on-part .cur-dot { opacity: 1; }
+
+/* asymmetric layouts */
+.bento { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; margin-top: 80px; }
+.bento > div { border-radius: 8px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); padding: 26px; }
+.bento .lead { grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 34px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 16%, var(--bg-2)), var(--bg-2) 62%); }
+.bento .lead h3 { font-size: clamp(26px, 2.6vw, 38px); letter-spacing: -.035em; line-height: 1.08; margin-top: 12px; font-weight: var(--hw); }
+.bento .k { font: var(--hw) clamp(64px, 7vw, 104px)/1 var(--sans); letter-spacing: -.05em; color: var(--acc); }
+.bento h3 { margin: 12px 0 8px; }
+.bento p, .bento li { color: var(--ink-2); font-size: 15px; margin: 0; }
+.bento ul { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.bento li { padding-left: 16px; position: relative; } .bento li::before { content: ""; position: absolute; left: 0; top: .75em; width: 8px; height: 1px; background: var(--acc); }
+.bento .cupwrap { display: flex; gap: 18px; align-items: center; }
+.bento.road { grid-template-columns: 1fr 1fr 1.3fr; grid-template-rows: auto auto; }
+.bento.road .lead { grid-column: 3; grid-row: 1 / span 2; }
+@media (max-width: 960px) {
+  .bento, .bento.road { grid-template-columns: 1fr; } .bento .lead, .bento.road .lead { grid-row: auto; grid-column: auto; }
+  .trace .hr { display: none; } .counter { bottom: auto; top: 64px; right: 16px; min-width: 0; padding: 8px 12px; } .counter b { font-size: 24px; }
+}
+
+@media (max-width: 960px) {
+  .nav ul { display: none; }
+  .head, .split, .phones, .three, .future, .states { grid-template-columns: 1fr; }
+  .head .lede { justify-self: start; }
+  .flow { grid-template-columns: 1fr 1fr; } .flow div, .flow div + div { padding: 20px 16px 20px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .stats { grid-template-columns: 1fr; }
+  .day { grid-template-columns: 1fr 1fr; } .slot + .slot { border-left: 0; padding-left: 0; }
+  .step { align-items: flex-end; padding-bottom: 7vh; }
+  .panel { width: 100%; }
+  [data-panel="bare"] .panel { padding: 20px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  [data-panel="card"] .panel { padding: 22px; }
+  .panel h2 { font-size: 32px; }
+  .rail, .hud { display: none; }
+  .lvl { grid-template-columns: 56px 1fr 92px; gap: 12px; } .lvl strong { font-size: 22px; } .lvl .what { display: none; }
+  .prio .rows div { grid-template-columns: 1fr; gap: 4px; }
+  .hero { align-items: flex-end; padding-bottom: 72px; }
+  [data-hero="model"] .hero::before { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, var(--bg) 24%); }
+  .hero .wrap { position: relative; }
+  .hero h1 { font-size: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal, .panel { transition: none; opacity: 1; transform: none; }
+  #loader i::after { animation: none; }
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loader"><div class="label">MedDispense<i></i></div></div>
+<div id="stage"></div>
+
+<nav class="nav">
+  <a class="brand" href="#top"><i></i>MedDispense</a>
+  <ul>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#device">Hardware</a></li>
+    <li><a href="#ai">Pill check</a></li>
+    <li><a href="#app">App</a></li>
+    <li><a href="#impact">Impact</a></li>
+  </ul>
+  <a class="btn" href="#device">See inside</a>
+</nav>
+
+<nav class="rail" id="rail" aria-label="Components"></nav>
+<div class="hud" id="hud"><span class="bar"><i id="hudbar"></i></span><b id="hudpart">assembled</b></div>
+<div class="trace" id="trace" aria-hidden="true"><div class="rule"></div><div class="t-head" id="thead"><span class="lbl" id="tlbl"></span></div></div>
+<div class="counter" id="counter" aria-live="polite"><span class="label">Pill counter</span><b id="cnum">0<small> / 2 pills</small></b></div>
+<div class="cur-ring" id="curRing">View</div><div class="cur-dot" id="curDot"></div>
+
+<main id="top">
+  <section class="hero">
+    <div class="photo-bg" role="img" aria-label="The MedDispense prototype"></div>
+    <div class="wrap">
+      <span class="label">WAICY 2026 · Max Yao</span>
+      <h1>MedDispense<br><span>The right <em class="acc">dose</em>, on time.</span></h1>
+      <p class="lede">A six-chamber medication dispenser for people living with dementia. It releases each dose on schedule, counts every pill with a laser and uses a camera to check the dose was taken.</p>
+      <div class="ctas"><a class="btn" href="#device">See inside</a><a class="btn line" href="#ai">Pill check</a></div>
+      <div class="facts"><span><b>6</b>chambers</span><span><b>Pi 5</b>on board</span><span><b>900</b>training images</span></div>
+    </div>
+  </section>
+
+  <section class="solid pad" id="problem">
+    <div class="wrap">
+      <div class="head">
+        <span class="label reveal">01 · Problem</span>
+        <h2 class="reveal">Missed and <em class="acc">doubled</em> doses</h2>
+        <p class="lede reveal">Dementia affects memory, so people forget whether they have taken a dose. A missed dose leaves a condition untreated. A repeated dose can cause an accidental overdose.</p>
+      </div>
+      <div class="stats">
+        <div class="stat reveal"><strong class="odo" data-odo="57" data-suffix="M">57M</strong><span>people worldwide live with dementia</span></div>
+        <div class="stat reveal"><strong class="odo" data-odo="18" data-suffix="%">18%</strong><span>forget to take their medication</span></div>
+        <div class="stat reveal"><strong class="odo" data-odo="5" data-suffix="%">5%</strong><span>take it more often than prescribed</span></div>
+      </div>
+      <div class="day reveal">
+        <div class="slot"><span class="t">08:00</span><span class="s">Taken</span></div>
+        <div class="slot missed"><span class="t">13:00</span><span class="s">Missed</span></div>
+        <div class="slot"><span class="t">18:00</span><span class="s">Taken</span></div>
+        <div class="slot doubled"><span class="t">21:00</span><span class="s">Doubled</span></div>
+      </div>
+      <p class="label day-cap reveal">One patient, four doses in a day</p>
+    </div>
+  </section>
+
+  <section class="solid pad">
+    <div class="wrap split">
+      <div>
+        <span class="label reveal">Motivation</span>
+        <h2 class="reveal" style="margin-top:22px">Built for my <em class="acc">grandparents</em></h2>
+        <p class="lede reveal" style="margin-top:24px">My grandfather lived with dementia and my grandmother was his full-time caregiver. She tracked every dose herself, every day. MedDispense is meant to take that job off caregivers like her.</p>
+        <div class="rows reveal">
+          <div><b>Grandfather</b><span>Lived with dementia and relied on others for daily routines.</span></div>
+          <div><b>Grandmother</b><span>Caregiver who tracked every dose and schedule.</span></div>
+          <div><b>Goal</b><span>Reduce caregiver workload with an automatic dispenser.</span></div>
+        </div>
+      </div>
+      <figure class="photo reveal"><img src="assets/prototype-front.jpg" alt="The MedDispense prototype: six hoppers on stacked decks with a touchscreen on the front" loading="lazy"><figcaption class="label">Working prototype</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="story" id="device">__STEPS__</section>
+
+  <section class="solid pad" id="ai">
+    <div class="wrap">
+      <div class="head">
+        <span class="label reveal">03 · Pill check</span>
+        <h2 class="reveal">Camera <em class="acc">verification</em></h2>
+        <p class="lede reveal">After each dispense, a camera photographs the pill box. A convolutional neural network classifies the photo, and the caregiver is alerted if the pills are still there after the dosing window.</p>
+      </div>
+      <div class="flow reveal">
+        <div><span class="label">01</span><h3>Camera</h3><p>Photographs the pill box after dispensing.</p></div>
+        <div><span class="label">02</span><h3>Image</h3><p>Sent to the trained neural network.</p></div>
+        <div><span class="label">03</span><h3>CNN</h3><p>Classifies it into one of three states.</p></div>
+        <div><span class="label">04</span><h3>Status</h3><p>Pills taken, still there, or no box.</p></div>
+        <div><span class="label">05</span><h3>Alert</h3><p>Caregiver notified if pills remain past the window.</p></div>
+      </div>
+      <div class="bento">
+        <div class="lead reveal"><div><span class="label">State 1 · alert</span><h3>Pills present</h3><p>The dose is still in the box after the window. The caregiver’s phone is alerted.</p></div><div class="cupwrap"><div class="cup"><i></i><i></i></div><span class="label">Most important class: this is the missed dose the system exists to catch</span></div></div>
+        <div class="reveal"><div class="cup"></div><h3>No pills</h3><p>Dose taken. Logged automatically.</p></div>
+        <div class="reveal"><div class="cup none"></div><h3>No container</h3><p>Pill box removed, or the dispenser is empty.</p></div>
+      </div>
+      <p class="label note reveal">900 labeled training images · 3 classes · runs on the Raspberry Pi 5</p>
+    </div>
+  </section>
+
+  <section class="solid pad" id="app">
+    <div class="wrap">
+      <div class="head">
+        <span class="label reveal">04 · App</span>
+        <h2 class="reveal">Caregiver <em class="acc">app</em></h2>
+        <p class="lede reveal">Separate caregiver and patient accounts. A dosing window that blocks early requests. A list of every patient a caregiver looks after, with missed doses flagged.</p>
+      </div>
+      <div class="phones">
+        <div class="reveal"><div class="phone"><div>
+          <div class="ph-head">Login</div>
+          <h4>MedDispense</h4><span class="small">Sign in to your care account</span>
+          <div class="seg"><span>Caregiver</span><span>Patient</span></div>
+          <div class="field">max@family.com</div>
+          <div class="field">••••••••</div>
+          <div class="pbtn">Sign in</div>
+        </div></div><span class="label phone-cap">Login</span></div>
+        <div class="reveal"><div class="phone"><div>
+          <div class="ph-head">Dose reminder</div>
+          <h4>Today</h4><span class="small">Friday · 3 doses</span>
+          <div class="dose">
+            <div class="row"><span class="small">Morning dose</span><span class="small" style="color:#0c0c0c">● In window</span></div>
+            <div class="row" style="margin-top:8px"><big>8:00 AM</big></div>
+            <div class="win"><i></i></div>
+            <div class="small">Early requests blocked until 7:45</div>
+            <div class="pbtn">Dispense now</div>
+          </div>
+        </div></div><span class="label phone-cap">Dosing window</span></div>
+        <div class="reveal"><div class="phone"><div>
+          <div class="ph-head">Patient catalog</div>
+          <h4>Patients</h4><span class="small">3 patients</span>
+          <div style="margin-top:12px">
+            <div class="pt"><span class="av">GY</span><span><b>Grandpa Yao</b><br><span class="small">Next 8:00 AM</span></span><span class="st">On schedule</span></div>
+            <div class="pt"><span class="av">RW</span><span><b>Rita W.</b><br><span class="small">Next 12:30 PM</span></span><span class="st">On schedule</span></div>
+            <div class="pt"><span class="av">JD</span><span><b>Joan D.</b><br><span class="small">Missed 6:00 PM</span></span><span class="st warn">Check</span></div>
+          </div>
+        </div></div><span class="label phone-cap">Patient list</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="solid pad" id="demo">
+    <div class="wrap split">
+      <div>
+        <span class="label reveal">05 · Sequence</span>
+        <h2 class="reveal" style="margin-top:22px">Dispense <em class="acc">sequence</em></h2>
+        <div class="steps reveal">
+          <div><b>01</b><span><h3>Reminder</h3><p>The app tells the patient a dose is due.</p></span></div>
+          <div><b>02</b><span><h3>Rotate</h3><p>The servo turns that chamber’s drum.</p></span></div>
+          <div><b>03</b><span><h3>Count</h3><p>Pills fall through the laser counter.</p></span></div>
+          <div><b>04</b><span><h3>Clear</h3><p>The vibration motor frees any stuck pill.</p></span></div>
+          <div><b>05</b><span><h3>Verify</h3><p>The camera checks the pill box and the lock closes until the next window.</p></span></div>
+        </div>
+      </div>
+      <figure class="photo reveal"><img src="assets/prototype-side.jpg" alt="The MedDispense prototype seen from the side" loading="lazy"><figcaption class="label">Prototype, side view</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="solid pad" id="impact">
+    <div class="wrap">
+      <div class="head">
+        <span class="label reveal">06 · Users</span>
+        <h2 class="reveal">Who it <em class="acc">helps</em></h2>
+        <p class="lede reveal">Patients keep to their own schedule. Caregivers see each dose remotely. Care facilities manage routines for many patients at once.</p>
+      </div>
+      <div class="bento">
+        <div class="lead reveal"><div><span class="label">Patients</span><h3>Their own medication schedule, without someone standing over them</h3></div><div><div class="k">18%</div><p>of people with dementia forget doses. Every dose left in the box is flagged.</p></div></div>
+        <div class="reveal"><span class="label">Families &amp; caregivers</span><h3>Remote visibility</h3><ul><li>Alerts when a dose is missed</li><li>Status of every dose from a phone</li></ul></div>
+        <div class="reveal"><span class="label">Care facilities</span><h3>Scale</h3><ul><li>Routines for many patients</li><li>Suits hospitals and nursing homes</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="solid pad">
+    <div class="wrap">
+      <div class="head">
+        <span class="label reveal">07 · Market</span>
+        <h2 class="reveal">Market <em class="acc">size</em></h2>
+        <p class="lede reveal">An aging population is growing demand for home medication support. Capturing 0.5–1% of the reachable U.S. market means $2.5–4.9M in annual revenue.</p>
+      </div>
+      <div class="funnel">
+        <div class="lvl reveal"><span class="label">TAM</span><div class="track"><div class="fill" style="width:100%"></div><span class="what">Global, 2025</span></div><strong>$3.4B</strong></div>
+        <div class="lvl reveal"><span class="label">SAM</span><div class="track"><div class="fill" style="width:41%"></div><span class="what">Home and bedside</span></div><strong>$1.4B</strong></div>
+        <div class="lvl reveal"><span class="label">SOM</span><div class="track" style="--w:15%"><div class="fill" style="width:15%"></div><span class="what out">Estimated U.S. share</span></div><strong>$494M</strong></div>
+        <div class="lvl reveal"><span class="label">Target</span><div class="track" style="--w:1.5%"><div class="fill" style="width:1.5%"></div><span class="what out">0.5–1% of SOM, annual revenue</span></div><strong>$2.5–4.9M</strong></div>
+      </div>
+      <p class="reveal" style="margin-top:20px;font-size:13px;color:var(--ink-3)">Source: Global Market Insights, 2025. U.S. share and capture rate are my own estimates.</p>
+    </div>
+  </section>
+
+  <section class="solid pad">
+    <div class="wrap">
+      <div class="head">
+        <span class="label reveal">08 · Roadmap</span>
+        <h2 class="reveal"><em class="acc">Next</em> versions</h2>
+        <p class="lede reveal">The long-term goal is a mobile unit that drives through a care facility and delivers each patient’s dose at the bedside.</p>
+      </div>
+      <div class="bento road">
+        <div class="reveal"><span class="label">01</span><h3>Wheels</h3><p>A drive base to move around a facility.</p></div>
+        <div class="reveal"><span class="label">02</span><h3>More chambers</h3><p>More medications in a smaller unit.</p></div>
+        <div class="reveal" style="grid-column:1 / span 2"><span class="label">03</span><h3>LiDAR navigation</h3><p>Guided routes over a mapped floor plan.</p></div>
+        <div class="lead reveal"><div><span class="label">04 · End goal</span><h3>Bedside delivery</h3></div><p>A unit that drives the ward and delivers each patient’s dose at the bedside, then checks it was taken.</p></div>
+      </div>
+      <div class="prio reveal"><span class="label">Near-term priorities</span>
+        <div class="rows">
+          <div><b>AI accuracy</b><span>Improve the classifier and confirm the dose was swallowed.</span></div>
+          <div><b>Mechanism reliability</b><span>Handle more pill sizes and improve durability.</span></div>
+          <div><b>Clinical testing</b><span>Controlled trials with healthcare professionals.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close">
+    <div class="wrap">
+      <span class="label reveal">MedDispense</span>
+      <h2 class="reveal" style="margin-top:24px">AI that turns a daily risk<br><span>into a daily <em class="acc">guarantee</em>.</span></h2>
+      <p class="lede reveal" style="margin:28px auto 0">Max Yao · WAICY 2026</p>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span class="label">MedDispense · Max Yao · WAICY 2026</span><span class="label">3D model from the SolidWorks assembly (MAX_v4)</span></div></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const GLB_B64 = "__GLB__";
+const KEYS = __KEYS__;
+const STAGGER = ["screen", "box", "lid", "top", "hopper", "tallcol", "vcm", "rotor", "laser", "bracket", "servo", "mid", "shortcol", "fplate", "funnel", "legs", "pi", "power", "io", "stand"];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dark = CFG.theme === 'dark', lineArt = CFG.render === 'line';
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 20);
+scene.add(new THREE.HemisphereLight(0xffffff, dark ? 0x222222 : 0x9a9a96, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(-2, 3, -2.5); scene.add(key);
+const root = new THREE.Group(); scene.add(root);
+
+// monochrome: clay = shaded greys + ink edges; line = flat page-coloured fill, edges only (technical drawing)
+const PAGE = dark ? (CFG.tone === 'warm' ? 0x0f0d0b : 0x000000) : 0xf4f4f2, INK = dark ? 0xf2f2ef : 0x0c0c0c;
+const warm = CFG.tone === 'warm';
+const CLAY = warm ? { M_Clay: 0xe9e3d9, M_ClayGrey: 0xa39b8f, M_Ink: 0x2b2723, M_Glass: 0xd6cfc4 } : { M_Clay: 0xe4e4e0, M_ClayGrey: 0x9c9c98, M_Ink: 0x2a2a2a, M_Glass: 0xcfcfcb };
+const HUES = { terracotta: 0xe07a52, sage: 0x93bb9c, amber: 0xe6a94f, teal: 0x74ead4 };
+const LINE = { M_Clay: PAGE, M_ClayGrey: PAGE, M_Ink: PAGE, M_Glass: PAGE };
+const EDGE = lineArt ? INK : 0x0c0c0c;
+const FOCUS = new THREE.Color(lineArt ? PAGE : (HUES[CFG.hue] ?? 0xffffff));
+const parts = [];
+const ease = x => x * x * (3 - 2 * x);
+const SPAN = 0.55;
+const shareOf = (piece, u) => ease(THREE.MathUtils.clamp(u * (1 + SPAN) - SPAN * STAGGER.indexOf(piece) / (STAGGER.length - 1), 0, 1));
+function setExplode(u) { for (const p of parts) p.obj.position.copy(p.rest).addScaledVector(p.move, shareOf(p.piece, u)); }
+
+const HOME_DIR = new THREE.Vector3(0.65, 0.95, -2.45).normalize();
+function dirAt(az, el) {
+  const d = HOME_DIR.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), az * Math.PI / 180);
+  const side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize();
+  return d.applyAxisAngle(side, -(el || 0) * Math.PI / 180);
+}
+function frame(pieces, explode, az, el, pad) {
+  setExplode(explode); root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  for (const p of parts) if (!pieces || pieces.includes(p.piece)) box.expandByObject(p.obj);
+  const s = box.getBoundingSphere(new THREE.Sphere());
+  const dist = s.radius * (pad || 1.15) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
+  return { target: s.center.clone(), pos: s.center.clone().addScaledVector(dirAt(az || 0, el || 0), dist) };
+}
+let cams = [];
+/* ---------- signature: two real-size capsules travel the chamber at -30° through the CAD parts ----------
+   Waypoints are CAD coordinates (mm above the table, three.js axes) of that station, each tied to the part it sits in,
+   so the route follows every part as the model explodes: hopper → drum pocket → laser gate 6 → servo deck → funnel → pill box. */
+const MM = 0.001;
+const ROUTE = [   // measured from the loaded GLB (station at -36°: hopper, drum pocket, laser 6, slanted funnel outlet, pill box)
+  [68, 286, -50, 'hopper'], [68, 226, -50, 'hopper'],                 // fill, settle at the hopper outlet
+  [68, 214, -50, 'rotor'], [77, 200, -40, 'rotor'],                   // drum pocket, drum turns it out toward the gate
+  [84, 180, -29, 'laser'],                                            // through the laser gate (beam break = count)
+  [84, 170, -29, 'mid'], [84, 112, -29, 'funnel'],                    // through the servo deck onto the funnel wall
+  [83, 84, -44, 'funnel'], [80, 58, -52, 'funnel'],                   // slide down the slanted funnel to its outlet
+  [84, 22, -55, 'box'],                                               // land in the pill box
+];
+const GATE = 4, pieceMove = {};
+// story index S → position along ROUTE (journey: the pill keeps pace with the chapters)
+// chapters: 2 Chambers · 4 Drum · 5 Pill Counter · 6 Servos · 8 Funnel and Pill Box
+const JOURNEY = [[1.6, 0], [2.0, 1], [3.6, 1], [4.0, 2], [4.5, 3], [5.0, GATE], [5.5, GATE], [6.5, 5], [7.3, 6], [8.0, 9]];
+function routeAt(S) {
+  if (S <= JOURNEY[0][0]) return 0;
+  for (let j = 1; j < JOURNEY.length; j++) if (S <= JOURNEY[j][0]) { const [s0, q0] = JOURNEY[j - 1], [s1, q1] = JOURNEY[j]; return q0 + (q1 - q0) * ease((S - s0) / (s1 - s0)); }
+  return ROUTE.length - 1;
+}
+const pillMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true });
+const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const pills = [0, 0.38].map(lag => {
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(4 * MM, 13 * MM, 6, 14), pillMat);   // Size 0 capsule, Ø8 × 21 mm
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: HUES[CFG.hue] ?? 0x74ead4, depthTest: false, transparent: true, opacity: .7 }));
+  halo.scale.setScalar(26 * MM); m.add(halo); m.renderOrder = halo.renderOrder = 20; m.visible = false; root.add(m);
+  return { m, lag, counted: false };
+});
+const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(78 * MM, 180 * MM, -40 * MM), new THREE.Vector3(90 * MM, 180 * MM, -18 * MM)]),
+  new THREE.LineBasicMaterial({ color: HUES[CFG.hue] ?? 0x74ead4, transparent: true, opacity: 0, depthTest: false }));
+beam.renderOrder = 19; root.add(beam);
+const counterEl = document.getElementById('counter'), cnum = document.getElementById('cnum');
+let shownCount = -1;
+const wp = (i, out) => { const [x, y, z, piece] = ROUTE[i]; out.set(x * MM, y * MM, z * MM); const mv = pieceMove[piece]; if (mv) out.addScaledVector(mv, shareOf(piece, curU)); return out; };
+const wa = new THREE.Vector3(), wb = new THREE.Vector3();
+let curU = 0;
+function updatePills(S, time) {
+  let count = 0, nearGate = 0;
+  for (const p of pills) {
+    const s = S - p.lag, q = routeAt(s);
+    p.m.visible = s > 1.6 && inStoryNow;
+    const k = Math.min(Math.floor(q), ROUTE.length - 2), f = q - k;
+    wp(k, wa); wp(k + 1, wb); p.m.position.lerpVectors(wa, wb, f);
+    p.m.rotation.set(k === 2 ? f * Math.PI : k > 2 && k < 8 ? Math.PI * .5 + time * 2 : Math.PI * .5, 0, 0.3);
+    if (q >= GATE) count++;
+    nearGate = Math.max(nearGate, 1 - Math.min(Math.abs(q - GATE) / .35, 1));
+  }
+  beam.position.copy(pieceMove.laser || new THREE.Vector3()).multiplyScalar(shareOf('laser', curU));
+  beam.material.opacity = S > 4.4 && S < 6.2 ? .25 + nearGate * .75 : 0;
+  counterEl.classList.toggle('show', inStoryNow && S > 4.5);
+  if (count !== shownCount) { shownCount = count; cnum.innerHTML = `${count}<small> / 2 pills</small>`; cnum.classList.remove('flash'); counterEl.classList.remove('flash-box'); void cnum.offsetWidth; cnum.classList.add('flash'); counterEl.classList.add('flash-box'); }
+}
+
+const bytes = Uint8Array.from(atob(GLB_B64), c => c.charCodeAt(0));
+new GLTFLoader().parse(bytes.buffer, '', gltf => {
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const name = o.material.name, glass = name === 'M_Glass';
+    const tone = (lineArt ? LINE : CLAY)[name] ?? (lineArt ? PAGE : 0xe4e4e0);
+    const opts = { color: tone, transparent: true, opacity: glass ? (lineArt ? 0 : .18) : 1, depthWrite: !glass, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+    const mat = lineArt ? new THREE.MeshBasicMaterial(opts) : new THREE.MeshLambertMaterial(opts);
+    o.material = mat;
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 28), new THREE.LineBasicMaterial({ color: EDGE, transparent: true, opacity: glass ? .45 : .85 }));
+    o.add(lines);
+    const host = o.userData.piece ? o : o.parent;
+    const m = host.userData.explode || [0, 0, 0];
+    parts.push({ piece: host.userData.piece || 'stand', obj: host, mat, lines, glass, base: new THREE.Color(mat.color), baseOp: mat.opacity, rest: host.position.clone(), move: new THREE.Vector3(m[0], m[2], -m[1]), w: 1 });
+  });
+  root.add(gltf.scene);
+  for (const p of parts) if (!pieceMove[p.piece]) pieceMove[p.piece] = p.move;
+  cams = KEYS.map(k => frame(k.frame || k.focus, k.explode, k.az, k.el, k.pad));
+  setExplode(0);
+  resize(); onScroll();
+  document.getElementById('loader').classList.add('done');
+  requestAnimationFrame(loop);
+});
+
+const story = document.getElementById('device');
+const steps = [...story.querySelectorAll('.step')];
+const rail = document.getElementById('rail');
+const hud = document.getElementById('hud'), hudbar = document.getElementById('hudbar'), hudpart = document.getElementById('hudpart');
+KEYS.forEach((k, i) => { if (!k.rail) return; const a = document.createElement('a'); a.href = '#' + steps[i].id; a.innerHTML = `<span>${k.rail}</span><i></i>`; a.dataset.i = i; rail.appendChild(a); });
+let S = 0, rawNow = -2;
+function onScroll() {
+  const vh = innerHeight, top = story.offsetTop;
+  const raw = (scrollY + vh / 2 - top) / vh - 0.5;
+  S = THREE.MathUtils.clamp(raw, -1, KEYS.length - 1);
+  const near = Math.round(S);
+  steps.forEach((el, i) => el.classList.toggle('on', i === near));
+  const inStory = raw > -0.5 && raw < KEYS.length - 0.5;
+  rail.classList.toggle('show', inStory); hud.classList.toggle('show', inStory); inStoryNow = inStory;
+  rail.querySelectorAll('a').forEach(a => a.classList.toggle('on', +a.dataset.i === near));
+  // the photo hero covers the model until the story starts
+  rawNow = raw;
+}
+addEventListener('scroll', onScroll, { passive: true });
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  if (w > 960) camera.setViewOffset(w, h, -w * 0.22, 0, w, h);
+  else camera.setViewOffset(w, h, 0, h * 0.3, w, h);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', () => { resize(); onScroll(); });
+
+const tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3();
+const camP = new THREE.Vector3(), camT = new THREE.Vector3(); let first = true;
+const t0 = performance.now();
+function weights(k) { const set = KEYS[k].focus; return p => (!set || set.includes(p.piece)) ? 1 : 0; }
+function loop(now) {
+  const time = (now - t0) / 1000;
+  const s = Math.max(S, 0);
+  const k = Math.min(Math.floor(s), KEYS.length - 2), f = s - k;
+  const g = ease(THREE.MathUtils.clamp((f - 0.3) / 0.7, 0, 1));
+  const A = KEYS[k], B = KEYS[k + 1];
+  const near = Math.round(S);
+  if (near !== dragStep) { dragStep = near; dragTarget = 0; }
+  dragU += (dragTarget - dragU) * .15;
+  heroClip(now);
+  const heroW = THREE.MathUtils.clamp(-0.5 - rawNow, 0, 1);
+  if (CFG.hero === 'photo') stage.style.opacity = Math.max(THREE.MathUtils.clamp(rawNow + 1.2, 0, 1), heroFade * heroW);
+  const u = THREE.MathUtils.clamp(THREE.MathUtils.lerp(A.explode, B.explode, g) + dragU + heroExp * .3 * heroW, 0, 1);
+  curU = u; setExplode(u);
+  tmpP.lerpVectors(cams[k].pos, cams[k + 1].pos, g);
+  tmpT.lerpVectors(cams[k].target, cams[k + 1].target, g);
+  if (first) { camP.copy(tmpP); camT.copy(tmpT); first = false; }
+  camP.lerp(tmpP, reduce ? 1 : 0.12); camT.lerp(tmpT, reduce ? 1 : 0.12);
+  // narrow screens: back the camera off so the model fits the width
+  const back = camera.aspect < 1 ? Math.min(1 / camera.aspect, 2.2) * 0.85 : 1;
+  camera.position.copy(camT).add(tmpP.subVectors(camP, camT).multiplyScalar(back)); camera.lookAt(camT);
+  root.rotation.y = reduce ? 0 : Math.max(0, 1 - Math.max(S + 1, 0)) * 0.45 * Math.sin(time * 0.35);
+  const wa = weights(k), wb = weights(k + 1);
+  const hasFocus = (A.focus ? 1 - g : 0) + (B.focus ? g : 0);
+  for (const p of parts) {
+    const w = THREE.MathUtils.lerp(wa(p), wb(p), g);
+    p.w += (w - p.w) * 0.2;
+    const ghost = 1 - p.w;
+    p.mat.opacity = p.baseOp * (1 - ghost * (p.glass ? .7 : .93));
+    p.mat.depthWrite = !p.glass && ghost < 0.5;
+    p.lines.material.opacity = (p.glass ? .45 : .85) * (1 - ghost * 0.85);
+    p.mat.color.copy(p.base).lerp(FOCUS, p.w * hasFocus * (p.glass ? 0 : lineArt ? 1 : HUES[CFG.hue] ? 0.38 : 0.45));
+  }
+  updatePills(S, time);
+  hudbar.style.width = (u * 100).toFixed(1) + '%';
+  hudpart.textContent = KEYS[THREE.MathUtils.clamp(Math.round(S), 0, KEYS.length - 1)].hud || '';
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('.fill').forEach(b => b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: reduce ? 0 : 1100, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+  io.unobserve(e.target);
+}), { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ================= round 3 interactions ================= */
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+// text-roll buttons
+document.querySelectorAll('.btn').forEach(b => {
+  const t = b.textContent.trim();
+  b.setAttribute('aria-label', t);
+  b.innerHTML = `<span class="roll" aria-hidden="true">${[...t].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('')}</span>` +
+    (b.classList.contains('line') && !b.closest('.hero') ? '' : '<span class="ar" aria-hidden="true"><i>→</i><i>→</i></span>');
+});
+
+// odometer stats
+document.querySelectorAll('[data-odo]').forEach(el => {
+  const n = el.dataset.odo, suf = el.dataset.suffix || '';
+  el.innerHTML = [...n].map((ch, i) => `<span class="d"><i class="sz">${ch}</i><span data-t="${ch}" style="transition-delay:${i * 170}ms">${[...Array(20).keys()].map(k => `<span>${k % 10}</span>`).join('')}</span></span>`).join('') + suf;
+  el.setAttribute('aria-label', n + suf);
+  const go = () => el.querySelectorAll('[data-t]').forEach(s => s.style.transform = `translateY(-${10 + +s.dataset.t}em)`);
+  if (reduce) return go();
+  new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { go(); o.disconnect(); } }), { threshold: .4 }).observe(el);
+});
+
+// dose-day timeline: page progress = 06:00 → 23:00, doses at 08 13 18 21
+const trace = document.getElementById('trace'), thead = document.getElementById('thead'), tlbl = document.getElementById('tlbl');
+const H0 = 6, H1 = 23, DOSES = [8, 13, 18, 21];
+trace.insertAdjacentHTML('beforeend', [6, 9, 12, 15, 18, 21].map(h => `<div class="tick" style="left:${(h - H0) / (H1 - H0) * 100}%"></div><div class="hr" style="left:${(h - H0) / (H1 - H0) * 100}%">${String(h).padStart(2, '0')}:00</div>`).join('') +
+  DOSES.map(h => `<div class="t-dose" data-h="${h}" style="left:${(h - H0) / (H1 - H0) * 100}%"></div>`).join(''));
+const doseEls = [...trace.querySelectorAll('.t-dose')];
+function onTrace() {
+  const max = document.documentElement.scrollHeight - innerHeight, p = THREE.MathUtils.clamp(scrollY / max, 0, 1);
+  const hr = H0 + p * (H1 - H0);
+  thead.style.left = (p * 100) + '%';
+  tlbl.textContent = `${String(Math.floor(hr)).padStart(2, '0')}:${String(Math.floor(hr % 1 * 60)).padStart(2, '0')}`;
+  doseEls.forEach(d => d.classList.toggle('on', hr >= +d.dataset.h));
+  trace.classList.toggle('show', scrollY > innerHeight * .6);
+}
+addEventListener('scroll', onTrace, { passive: true }); onTrace();
+
+// photo → 3D handoff in the hero: plays on its own like a clip, then the model keeps slowly taking itself apart and back
+const heroBg = document.querySelector('.hero .photo-bg'), heroStart = performance.now();
+let heroFade = 0, heroExp = 0;
+function heroClip(now) {
+  if (CFG.hero !== 'photo') return;
+  if (reduce) { heroFade = 0; return; }
+  const t = (now - heroStart) / 1000, c = x => THREE.MathUtils.clamp(x, 0, 1);
+  heroBg.style.transform = `scale(${1 + ease(c((t - 1.4) / 2.4)) * .45})`;
+  heroBg.style.opacity = 1 - ease(c((t - 2.4) / 1.4));
+  heroFade = ease(c((t - 2.6) / 1.2));
+  heroExp = t < 4 ? 0 : (1 - Math.cos((t - 4) / 7 * 2 * Math.PI)) / 2;   // 7 s apart-and-back cycle
+}
+
+// phones fan out of a stack as the app section scrolls in
+const phoneCols = [...document.querySelectorAll('.phones > div')];
+function onPhones() {
+  const r = document.querySelector('.phones').getBoundingClientRect();
+  const k = reduce || innerWidth <= 960 ? 1 : ease(THREE.MathUtils.clamp((innerHeight * .95 - r.top) / (innerHeight * .6), 0, 1));
+  phoneCols.forEach((el, i) => { const o = i - 1; el.style.transform = `translateX(calc(${-o * (1 - k)} * (100% + 24px))) translateY(${(1 - k) * Math.abs(o) * 14}px) rotate(${o * 7 * (1 - k)}deg)`; el.style.zIndex = 2 - Math.abs(o); });
+}
+addEventListener('scroll', onPhones, { passive: true }); onPhones();
+
+// cursor: normal system cursor, except over a part of the 3D model, where it becomes a small teal "Drag" ring
+if (fine && !reduce) {
+  const ring = document.getElementById('curRing'), dot = document.getElementById('curDot'), html = document.documentElement;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let mx = -100, my = -100, rx = mx, ry = my, tgt = null, dirty = false;
+  ring.textContent = 'Drag'; ring.classList.add('big');
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; tgt = e.target; dirty = true; });
+  (function follow() {
+    if (dirty && dragX === null) {
+      dirty = false; let hit = false;
+      if (tgt && canDrag(tgt)) {
+        const r = renderer.domElement.getBoundingClientRect(); ndc.set((mx - r.left) / r.width * 2 - 1, -(my - r.top) / r.height * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        hit = ray.intersectObjects(parts.filter(p => p.w > .5).map(p => p.obj), true).some(h => h.object.isMesh);
+      }
+      if (hit && !html.classList.contains('on-part')) { rx = mx; ry = my; }
+      html.classList.toggle('on-part', hit);
+    }
+    rx += (mx - rx) * .25; ry += (my - ry) * .25; ring.style.transform = `translate(${rx}px,${ry}px)`; dot.style.transform = `translate(${mx}px,${my}px)`; requestAnimationFrame(follow);
+  })();
+}
+
+// drag sideways on the model to take it apart / put it back (story only)
+let dragU = 0, dragTarget = 0, dragX = null, dragStep = -1;
+function canDrag(t) { return inStoryNow && !t.closest('.panel, a, button, input, textarea, .nav, .rail'); }
+let inStoryNow = false;
+addEventListener('pointerdown', e => { if (e.button !== 0 || !canDrag(e.target)) return; dragX = e.clientX; document.body.classList.add('dragging'); });
+addEventListener('pointermove', e => { if (dragX === null) return; dragTarget = THREE.MathUtils.clamp(dragTarget + (e.clientX - dragX) / 380, -1, 1); dragX = e.clientX; });
+addEventListener('pointerup', () => { dragX = null; document.body.classList.remove('dragging'); });
+document.querySelectorAll('.step.intro .panel').forEach(p => p.insertAdjacentHTML('beforeend', '<div class="dragchip">Drag the model <i>↔</i> to take it apart</div>'));
+
+// Neuralink-style typed second line in the hero
+if (CFG.typing === 'on' && !reduce) {
+  const line = document.querySelector('.hero h1 span'), full = line.innerHTML;
+  const text = line.textContent; line.textContent = '';
+  const cur = document.createElement('i'); cur.className = 'cursor'; line.after(cur);
+  let n = 0;
+  const type = () => { line.textContent = text.slice(0, ++n); if (n < text.length) setTimeout(type, 55 + Math.random() * 40); else { line.innerHTML = full; } };
+  setTimeout(type, 900);
+}
+</script>
+</body>
+</html>

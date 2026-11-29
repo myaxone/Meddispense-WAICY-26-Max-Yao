@@ -1,0 +1,1853 @@
+{
+ "note": "Curate the decoded SolidWorks placements (servomech.SLDASM, MAX_v4) into instances.json.\n\nRaw transforms come from Contents/Config-0 of servomech.SLDASM (tools/sw_comps2.py). Convention, verified\nagainst the CAD preview: world_sw = p @ R + t (mm, SolidWorks Y up). Output is in Blender/anatomy frame:\nz up, base underside at z = 0: (x, y, z) = (x_sw, -z_sw, y_sw + 168).\nA few instances had no readable transform; they are filled by the six-fold symmetry of their siblings and\nmarked \"filled\". Instances whose placement is unknown are listed under \"unplaced\".",
+ "frame": "instances keep SolidWorks R,t (mm, Y up); world_sw = p @ R + t; blender = (x, -z, y + 168)",
+ "lift": 168,
+ "instances": [
+  {
+   "name": "servo-1",
+   "part": "servo",
+   "piece": "servo",
+   "material": "ink",
+   "R": [
+    0.866,
+    0.0,
+    0.5,
+    0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "t": [
+    -64.95,
+    -25.0,
+    -37.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "barrel-2",
+   "part": "barrel",
+   "piece": "rotor",
+   "material": "clay",
+   "R": [
+    -0.8872,
+    0.0,
+    0.4613,
+    0.0,
+    1.0,
+    0.0,
+    -0.4613,
+    0.0,
+    -0.8872
+   ],
+   "t": [
+    -73.61,
+    24.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servomount-1",
+   "part": "servomount",
+   "piece": "rotor",
+   "material": "grey",
+   "R": [
+    -0.7949,
+    0.0,
+    -0.6067,
+    0.6067,
+    0.0,
+    -0.7949,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "t": [
+    -73.61,
+    24.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servo-3",
+   "part": "servo",
+   "piece": "servo",
+   "material": "ink",
+   "R": [
+    0.866,
+    0.0,
+    -0.5,
+    -0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "t": [
+    -64.95,
+    -25.0,
+    37.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servo-4",
+   "part": "servo",
+   "piece": "servo",
+   "material": "ink",
+   "R": [
+    0.0,
+    0.0,
+    -1.0,
+    -1.0,
+    0.0,
+    -0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "t": [
+    -0.0,
+    -25.0,
+    75.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "servo-5",
+   "part": "servo",
+   "piece": "servo",
+   "material": "ink",
+   "R": [
+    -0.866,
+    0.0,
+    0.5,
+    0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "t": [
+    64.95,
+    -25.0,
+    -37.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servo-6",
+   "part": "servo",
+   "piece": "servo",
+   "material": "ink",
+   "R": [
+    -0.866,
+    0.0,
+    -0.5,
+    -0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "t": [
+    64.95,
+    -25.0,
+    37.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servo-7",
+   "part": "servo",
+   "piece": "servo",
+   "material": "ink",
+   "R": [
+    -0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "t": [
+    -0.0,
+    -25.0,
+    -75.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "barrel-3",
+   "part": "barrel",
+   "piece": "rotor",
+   "material": "clay",
+   "R": [
+    -0.811,
+    0.0,
+    -0.585,
+    0.0,
+    1.0,
+    0.0,
+    0.585,
+    0.0,
+    -0.811
+   ],
+   "t": [
+    -73.61,
+    24.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servomount-2",
+   "part": "servomount",
+   "piece": "rotor",
+   "material": "grey",
+   "R": [
+    0.811,
+    0.0,
+    0.585,
+    -0.585,
+    0.0,
+    0.811,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "t": [
+    -73.61,
+    24.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servomount-3",
+   "part": "servomount",
+   "piece": "rotor",
+   "material": "grey",
+   "R": [
+    0.6954,
+    -0.0,
+    -0.7187,
+    0.7187,
+    0.0,
+    0.6954,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "t": [
+    0.0,
+    24.4,
+    85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "barrel-4",
+   "part": "barrel",
+   "piece": "rotor",
+   "material": "clay",
+   "R": [
+    -0.0165,
+    -0.0,
+    -0.9999,
+    -0.0,
+    1.0,
+    -0.0,
+    0.9999,
+    0.0,
+    -0.0165
+   ],
+   "t": [
+    0.0,
+    24.4,
+    85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "servomount-4",
+   "part": "servomount",
+   "piece": "rotor",
+   "material": "grey",
+   "R": [
+    -0.9021,
+    0.0,
+    -0.4315,
+    0.4315,
+    0.0,
+    -0.9021,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "t": [
+    -0.0,
+    24.4,
+    -85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "barrel-5",
+   "part": "barrel",
+   "piece": "rotor",
+   "material": "clay",
+   "R": [
+    -0.0691,
+    0.0,
+    0.9976,
+    0.0,
+    1.0,
+    0.0,
+    -0.9976,
+    0.0,
+    -0.0691
+   ],
+   "t": [
+    -0.0,
+    24.4,
+    -85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "2-1",
+   "part": "2",
+   "piece": "fplate",
+   "material": "glass",
+   "R": [
+    0.866,
+    0.0,
+    0.5,
+    0.0,
+    1.0,
+    0.0,
+    -0.5,
+    0.0,
+    0.866
+   ],
+   "t": [
+    -0.0,
+    -93.27,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "3-1",
+   "part": "3",
+   "piece": "top",
+   "material": "glass",
+   "R": [
+    1.0,
+    -0.0,
+    0.0,
+    0.0,
+    -0.0,
+    -1.0,
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "t": [
+    -0.0,
+    117.4,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "Part3-1",
+   "part": "Part3",
+   "piece": "bracket",
+   "material": "grey",
+   "R": [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.0,
+    -1.0,
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0
+   ],
+   "t": [
+    0.0,
+    24.0,
+    85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "servomount-6",
+   "part": "servomount",
+   "piece": "rotor",
+   "material": "grey",
+   "R": [
+    -0.7892,
+    0.0,
+    -0.6141,
+    0.6141,
+    0.0,
+    -0.7892,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "t": [
+    73.61,
+    24.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "barrel-6",
+   "part": "barrel",
+   "piece": "rotor",
+   "material": "clay",
+   "R": [
+    0.9923,
+    0.0,
+    -0.1239,
+    0.0,
+    1.0,
+    0.0,
+    0.1239,
+    0.0,
+    0.9923
+   ],
+   "t": [
+    73.61,
+    24.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "servomount-7",
+   "part": "servomount",
+   "piece": "rotor",
+   "material": "grey",
+   "R": [
+    -0.7941,
+    0.0,
+    -0.6078,
+    0.6078,
+    0.0,
+    -0.7941,
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "t": [
+    73.61,
+    24.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "barrel-8",
+   "part": "barrel",
+   "piece": "rotor",
+   "material": "clay",
+   "R": [
+    -0.7941,
+    0.0,
+    -0.6078,
+    0.0,
+    1.0,
+    0.0,
+    0.6078,
+    0.0,
+    -0.7941
+   ],
+   "t": [
+    73.61,
+    24.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "Part3-2",
+   "part": "Part3",
+   "piece": "bracket",
+   "material": "grey",
+   "R": [
+    -0.5,
+    0.0,
+    0.866,
+    -0.0,
+    -1.0,
+    -0.0,
+    0.866,
+    -0.0,
+    0.5
+   ],
+   "t": [
+    73.61,
+    24.0,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "Part3-3",
+   "part": "Part3",
+   "piece": "bracket",
+   "material": "grey",
+   "R": [
+    0.5,
+    -0.0,
+    0.866,
+    -0.0,
+    -1.0,
+    -0.0,
+    0.866,
+    -0.0,
+    -0.5
+   ],
+   "t": [
+    73.61,
+    24.0,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "Part3-4",
+   "part": "Part3",
+   "piece": "bracket",
+   "material": "grey",
+   "R": [
+    1.0,
+    -0.0,
+    0.0,
+    -0.0,
+    -1.0,
+    -0.0,
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "t": [
+    -0.0,
+    24.0,
+    -85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "Part3-5",
+   "part": "Part3",
+   "piece": "bracket",
+   "material": "grey",
+   "R": [
+    -0.5,
+    0.0,
+    -0.866,
+    -0.0,
+    -1.0,
+    -0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -73.61,
+    24.0,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "Part3-6",
+   "part": "Part3",
+   "piece": "bracket",
+   "material": "grey",
+   "R": [
+    0.5,
+    -0.0,
+    -0.866,
+    -0.0,
+    -1.0,
+    -0.0,
+    -0.866,
+    0.0,
+    -0.5
+   ],
+   "t": [
+    -73.61,
+    24.0,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft2-1",
+   "part": "shaft2",
+   "piece": "shortcol",
+   "material": "clay",
+   "R": [
+    0.866,
+    0.0,
+    -0.5,
+    0.0,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.866
+   ],
+   "t": [
+    0.0,
+    -30.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "Assem2-1/vibrabottom(1)-1",
+   "part": "vibrabottom(1)",
+   "piece": "vcm",
+   "material": "grey",
+   "R": [
+    0.5883,
+    0.8086,
+    0.0,
+    0.0,
+    0.0,
+    -1.0,
+    -0.8086,
+    0.5883,
+    0.0
+   ],
+   "t": [
+    0.0,
+    99.9,
+    16.5
+   ],
+   "filled": true
+  },
+  {
+   "name": "Assem2-1/vibratop(1)-1",
+   "part": "vibratop(1)",
+   "piece": "vcm",
+   "material": "clay",
+   "R": [
+    0.0,
+    -0.9999308499999999,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    -0.9999308499999999,
+    0.0,
+    0.0
+   ],
+   "t": [
+    0.0,
+    99.9,
+    -20.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "lasersensor-2",
+   "part": "lasersensor",
+   "piece": "laser",
+   "material": "ink",
+   "R": [
+    0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0,
+    0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -60.71,
+    7.0,
+    -64.84
+   ],
+   "filled": false
+  },
+  {
+   "name": "lcd_7inch_cap_1024_600-1",
+   "part": "lcd_7inch_cap_1024_600",
+   "piece": "screen",
+   "material": "ink",
+   "R": [
+    -0.866,
+    -0.0,
+    0.5,
+    0.0436,
+    0.9962,
+    0.0755,
+    -0.4981,
+    0.0872,
+    -0.8627
+   ],
+   "t": [
+    -49.56,
+    -96.86,
+    -85.74
+   ],
+   "filled": false
+  },
+  {
+   "name": "RASPBERRY_PI_5-1",
+   "part": "RASPBERRY_PI_5",
+   "piece": "pi",
+   "material": "grey",
+   "R": [
+    0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    -0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -10.87,
+    -159.72,
+    80.18
+   ],
+   "filled": false
+  },
+  {
+   "name": "舵机控制板-1",
+   "part": "舵机控制板",
+   "piece": "io",
+   "material": "grey",
+   "R": [
+    -0.5,
+    0.0,
+    -0.866,
+    0.0,
+    -1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -73.93,
+    -157.64,
+    25.94
+   ],
+   "filled": false
+  },
+  {
+   "name": "Base plate-1",
+   "part": "Base plate",
+   "piece": "stand",
+   "material": "glass",
+   "R": [
+    0.866,
+    0.0,
+    -0.5,
+    0.0,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    0.866
+   ],
+   "t": [
+    -0.0,
+    -168.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "screenmount-1",
+   "part": "screenmount",
+   "piece": "screen",
+   "material": "clay",
+   "R": [
+    -0.866,
+    -0.0,
+    0.5,
+    0.0436,
+    0.9962,
+    0.0755,
+    -0.4981,
+    0.0872,
+    -0.8627
+   ],
+   "t": [
+    -47.36,
+    -99.75,
+    -82.04
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft2-2",
+   "part": "shaft2",
+   "piece": "shortcol",
+   "material": "clay",
+   "R": [
+    0.866,
+    0.0,
+    0.5,
+    0.0,
+    1.0,
+    0.0,
+    -0.5,
+    0.0,
+    0.866
+   ],
+   "t": [
+    -0.0,
+    -30.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft2-3",
+   "part": "shaft2",
+   "piece": "shortcol",
+   "material": "clay",
+   "R": [
+    -0.0,
+    0.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "t": [
+    0.0,
+    -30.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft2-4",
+   "part": "shaft2",
+   "piece": "shortcol",
+   "material": "clay",
+   "R": [
+    -0.866,
+    0.0,
+    0.5,
+    0.0,
+    1.0,
+    0.0,
+    -0.5,
+    0.0,
+    -0.866
+   ],
+   "t": [
+    -0.0,
+    -30.0,
+    -0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft2-5",
+   "part": "shaft2",
+   "piece": "shortcol",
+   "material": "clay",
+   "R": [
+    -0.866,
+    0.0,
+    -0.5,
+    0.0,
+    1.0,
+    0.0,
+    0.5,
+    0.0,
+    -0.866
+   ],
+   "t": [
+    -0.0,
+    -30.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft2-6",
+   "part": "shaft2",
+   "piece": "shortcol",
+   "material": "clay",
+   "R": [
+    0.0,
+    0.0,
+    -1.0,
+    0.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "t": [
+    -0.0,
+    -30.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft-3",
+   "part": "shaft",
+   "piece": "tallcol",
+   "material": "clay",
+   "R": [
+    0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -0.0,
+    4.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft-4",
+   "part": "shaft",
+   "piece": "tallcol",
+   "material": "clay",
+   "R": [
+    -1.0,
+    0.0,
+    -0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "t": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft-5",
+   "part": "shaft",
+   "piece": "tallcol",
+   "material": "clay",
+   "R": [
+    -0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0,
+    0.866,
+    0.0,
+    -0.5
+   ],
+   "t": [
+    -0.0,
+    4.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft-6",
+   "part": "shaft",
+   "piece": "tallcol",
+   "material": "clay",
+   "R": [
+    -0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    -0.5
+   ],
+   "t": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft-7",
+   "part": "shaft",
+   "piece": "tallcol",
+   "material": "clay",
+   "R": [
+    0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0,
+    0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -0.0,
+    4.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft3-4",
+   "part": "shaft3",
+   "piece": "legs",
+   "material": "clay",
+   "R": [
+    -0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    -0.5
+   ],
+   "t": [
+    -0.0,
+    -164.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft3-5",
+   "part": "shaft3",
+   "piece": "legs",
+   "material": "clay",
+   "R": [
+    -1.0,
+    0.0,
+    -0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "t": [
+    -0.0,
+    -164.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft3-6",
+   "part": "shaft3",
+   "piece": "legs",
+   "material": "clay",
+   "R": [
+    0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    0.0,
+    -164.0,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "shaft3-8",
+   "part": "shaft3",
+   "piece": "legs",
+   "material": "clay",
+   "R": [
+    0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0,
+    0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -0.0,
+    -164.0,
+    -0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "lasersensor-3",
+   "part": "lasersensor",
+   "piece": "laser",
+   "material": "ink",
+   "R": [
+    -0.5,
+    0.0,
+    -0.866,
+    -0.0,
+    1.0,
+    0.0,
+    0.866,
+    0.0,
+    -0.5
+   ],
+   "t": [
+    -86.51,
+    7.0,
+    20.16
+   ],
+   "filled": false
+  },
+  {
+   "name": "lasersensor-4",
+   "part": "lasersensor",
+   "piece": "laser",
+   "material": "ink",
+   "R": [
+    -0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    -0.5
+   ],
+   "t": [
+    60.71,
+    7.0,
+    64.84
+   ],
+   "filled": false
+  },
+  {
+   "name": "lasersensor-5",
+   "part": "lasersensor",
+   "piece": "laser",
+   "material": "ink",
+   "R": [
+    -1.0,
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "t": [
+    -25.8,
+    7.0,
+    85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "lasersensor-6",
+   "part": "lasersensor",
+   "piece": "laser",
+   "material": "ink",
+   "R": [
+    0.5,
+    -0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    86.51,
+    7.0,
+    -20.16
+   ],
+   "filled": false
+  },
+  {
+   "name": "power_shell-1",
+   "part": "power_shell",
+   "piece": "power",
+   "material": "clay",
+   "R": [
+    0.866,
+    0.0,
+    -0.5,
+    0.0,
+    -1.0,
+    0.0,
+    -0.5,
+    0.0,
+    -0.866
+   ],
+   "t": [
+    53.69,
+    -138.0,
+    25.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓-8",
+   "part": "药仓",
+   "piece": "hopper",
+   "material": "clay",
+   "R": [
+    0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -73.61,
+    48.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓-10",
+   "part": "药仓",
+   "piece": "hopper",
+   "material": "clay",
+   "R": [
+    0.5,
+    -0.0,
+    -0.866,
+    0.0,
+    1.0,
+    -0.0,
+    0.866,
+    -0.0,
+    0.5
+   ],
+   "t": [
+    73.61,
+    48.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓-11",
+   "part": "药仓",
+   "piece": "hopper",
+   "material": "clay",
+   "R": [
+    -0.5,
+    -0.0,
+    -0.866,
+    0.0,
+    1.0,
+    -0.0,
+    0.866,
+    -0.0,
+    -0.5
+   ],
+   "t": [
+    73.61,
+    48.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓-12",
+   "part": "药仓",
+   "piece": "hopper",
+   "material": "clay",
+   "R": [
+    -1.0,
+    -0.0,
+    -0.0,
+    -0.0,
+    1.0,
+    -0.0,
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "t": [
+    0.0,
+    48.4,
+    -85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓-13",
+   "part": "药仓",
+   "piece": "hopper",
+   "material": "clay",
+   "R": [
+    -0.5,
+    0.0,
+    0.866,
+    -0.0,
+    1.0,
+    -0.0,
+    -0.866,
+    -0.0,
+    -0.5
+   ],
+   "t": [
+    -73.61,
+    48.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "2_1-1",
+   "part": "2_1",
+   "piece": "funnel",
+   "material": "clay",
+   "R": [
+    0.866,
+    0.0,
+    0.5,
+    0.0,
+    1.0,
+    0.0,
+    -0.5,
+    0.0,
+    0.866
+   ],
+   "t": [
+    -0.0,
+    -97.27,
+    0.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "H-Bridge_L298N-1",
+   "part": "H-Bridge_L298N",
+   "piece": "io",
+   "material": "grey",
+   "R": [
+    0.855,
+    0.0,
+    -0.5187,
+    0.0,
+    1.0,
+    0.0,
+    0.5187,
+    0.0,
+    0.855
+   ],
+   "t": [
+    20.35,
+    -158.52,
+    -49.96
+   ],
+   "filled": false
+  },
+  {
+   "name": "LM2596 Buck Converter 4.0-40 to 1.3-37V-1",
+   "part": "LM2596 Buck Converter 4.0-40 to 1.3-37V",
+   "piece": "power",
+   "material": "grey",
+   "R": [
+    0.5,
+    0.0,
+    0.866,
+    0.0,
+    1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    -32.33,
+    -156.64,
+    -5.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "Assem2-2/vibrabottom(1)-1",
+   "part": "vibrabottom(1)",
+   "piece": "vcm",
+   "material": "grey",
+   "R": [
+    -0.5883,
+    -0.8086,
+    0.0,
+    0.0,
+    0.0,
+    -1.0,
+    0.8086,
+    -0.5883,
+    0.0
+   ],
+   "t": [
+    0.0,
+    21.5,
+    16.5
+   ],
+   "filled": true
+  },
+  {
+   "name": "Assem2-2/vibratop(1)-1",
+   "part": "vibratop(1)",
+   "piece": "vcm",
+   "material": "clay",
+   "R": [
+    0.0,
+    0.9999308499999999,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.9999308499999999,
+    0.0,
+    0.0
+   ],
+   "t": [
+    0.0,
+    21.5,
+    -20.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "magnetrails-1",
+   "part": "magnetrails",
+   "piece": "stand",
+   "material": "grey",
+   "R": [
+    -0.5,
+    0.0,
+    -0.866,
+    0.0,
+    -1.0,
+    0.0,
+    -0.866,
+    0.0,
+    0.5
+   ],
+   "t": [
+    86.6,
+    -159.4,
+    -50.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "depositbox-2",
+   "part": "depositbox",
+   "piece": "box",
+   "material": "clay",
+   "R": [
+    -0.866,
+    -0.0,
+    0.5,
+    0.0,
+    1.0,
+    -0.0,
+    -0.5,
+    -0.0,
+    -0.866
+   ],
+   "t": [
+    117.38,
+    -153.6,
+    -44.67
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓盖子-1",
+   "part": "药仓盖子",
+   "piece": "lid",
+   "material": "clay",
+   "R": [
+    1.0,
+    0.0,
+    -0.0085,
+    0.0,
+    1.0,
+    0.0,
+    0.0085,
+    0.0,
+    1.0
+   ],
+   "t": [
+    73.61,
+    126.4,
+    -42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "depositbox2-1",
+   "part": "depositbox2",
+   "piece": "box",
+   "material": "grey",
+   "R": [
+    0.5,
+    0.0,
+    0.866,
+    -0.0,
+    1.0,
+    -0.0,
+    -0.866,
+    -0.0,
+    0.5
+   ],
+   "t": [
+    86.59,
+    -158.4,
+    -49.99
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓3-1",
+   "part": "药仓3",
+   "piece": "hopper",
+   "material": "grey",
+   "R": [
+    0.5,
+    0.0,
+    -0.866,
+    0.0,
+    1.0,
+    0.0,
+    0.866,
+    -0.0,
+    0.5
+   ],
+   "t": [
+    73.61,
+    48.4,
+    42.5
+   ],
+   "filled": false
+  },
+  {
+   "name": "药仓3-2",
+   "part": "药仓3",
+   "piece": "hopper",
+   "material": "grey",
+   "R": [
+    -1.0,
+    0.0,
+    -0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "t": [
+    0.0,
+    48.1,
+    -85.0
+   ],
+   "filled": false
+  },
+  {
+   "name": "servobase-1",
+   "part": "servobase",
+   "piece": "mid",
+   "material": "glass",
+   "R": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "t": [
+    0,
+    0,
+    0
+   ],
+   "filled": true
+  },
+  {
+   "name": "shaft-1",
+   "part": "shaft",
+   "piece": "tallcol",
+   "material": "clay",
+   "R": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "t": [
+    0,
+    4,
+    0
+   ],
+   "filled": true
+  },
+  {
+   "name": "shaft3-7",
+   "part": "shaft3",
+   "piece": "legs",
+   "material": "clay",
+   "R": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "t": [
+    0,
+    -164,
+    0
+   ],
+   "filled": true
+  },
+  {
+   "name": "药仓-9",
+   "part": "药仓",
+   "piece": "hopper",
+   "material": "clay",
+   "R": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "t": [
+    0,
+    48.4,
+    85
+   ],
+   "filled": true
+  },
+  {
+   "name": "lasersensor-7",
+   "part": "lasersensor",
+   "piece": "laser",
+   "material": "ink",
+   "R": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "t": [
+    25.8,
+    7,
+    -85
+   ],
+   "filled": true
+  },
+  {
+   "name": "药仓盖子-copy0",
+   "part": "药仓盖子",
+   "piece": "lid",
+   "material": "clay",
+   "R": [
+    1.0,
+    0.0,
+    -0.0085,
+    0.0,
+    1.0,
+    0.0,
+    0.0085,
+    0.0,
+    1.0
+   ],
+   "t": [
+    73.61,
+    126.4,
+    42.5
+   ],
+   "filled": true
+  },
+  {
+   "name": "药仓盖子-copy2",
+   "part": "药仓盖子",
+   "piece": "lid",
+   "material": "clay",
+   "R": [
+    1.0,
+    0.0,
+    -0.0085,
+    0.0,
+    1.0,
+    0.0,
+    0.0085,
+    0.0,
+    1.0
+   ],
+   "t": [
+    0,
+    126.4,
+    85
+   ],
+   "filled": true
+  },
+  {
+   "name": "药仓盖子-copy3",
+   "part": "药仓盖子",
+   "piece": "lid",
+   "material": "clay",
+   "R": [
+    1.0,
+    0.0,
+    -0.0085,
+    0.0,
+    1.0,
+    0.0,
+    0.0085,
+    0.0,
+    1.0
+   ],
+   "t": [
+    0,
+    126.4,
+    -85
+   ],
+   "filled": true
+  },
+  {
+   "name": "药仓盖子-copy4",
+   "part": "药仓盖子",
+   "piece": "lid",
+   "material": "clay",
+   "R": [
+    1.0,
+    0.0,
+    -0.0085,
+    0.0,
+    1.0,
+    0.0,
+    0.0085,
+    0.0,
+    1.0
+   ],
+   "t": [
+    -73.61,
+    126.4,
+    42.5
+   ],
+   "filled": true
+  },
+  {
+   "name": "药仓盖子-copy5",
+   "part": "药仓盖子",
+   "piece": "lid",
+   "material": "clay",
+   "R": [
+    1.0,
+    0.0,
+    -0.0085,
+    0.0,
+    1.0,
+    0.0,
+    0.0085,
+    0.0,
+    1.0
+   ],
+   "t": [
+    -73.61,
+    126.4,
+    -42.5
+   ],
+   "filled": true
+  }
+ ],
+ "unplaced": [
+  "围栏 (220 mm fence ring: transform unreadable)",
+  "LM2596 second instance",
+  "vibramotorshell (file not in the zip)",
+  "1.SLDPRT, 药仓2, capsule, 药丸 (pills), magnet, Trimpot (not placed in servomech)"
+ ]
+}

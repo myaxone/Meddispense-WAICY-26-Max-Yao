@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedDispense</title>
+<meta name="description" content="MedDispense: an AI-powered six-chamber medication dispenser for people living with dementia. Explore the device part by part.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060a12;
+  --bg-2: #0a111d;
+  --panel: rgba(14, 22, 36, .72);
+  --line: rgba(160, 190, 225, .12);
+  --line-2: rgba(160, 190, 225, .22);
+  --ink: #eaf1fa;
+  --ink-2: #a8b6c8;
+  --ink-3: #6c7c92;
+  --cyan: #3ed6ea;
+  --cyan-2: #8eeaf5;
+  --cyan-dim: rgba(62, 214, 234, .14);
+  --warn: #ffb547;
+  --bad: #ff6b6b;
+  --ok: #49d9a0;
+  --radius: 18px;
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+
+/* grain + vignette over everything, under the UI */
+body::before { content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+#stage { position: fixed; inset: 0; z-index: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#glow { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(60% 55% at 68% 52%, rgba(62, 214, 234, .10), transparent 70%), radial-gradient(40% 40% at 20% 10%, rgba(80, 110, 255, .07), transparent 70%); }
+main { position: relative; z-index: 3; }
+
+/* ---------- nav ---------- */
+.nav { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 28px;
+  padding: 8px 8px 8px 20px; border-radius: 999px; background: rgba(8, 13, 22, .62); backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 0 0 1px var(--line); width: min(920px, calc(100% - 32px)); justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 15px/1 var(--display); letter-spacing: -.01em; text-decoration: none; }
+.brand i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(from 0deg, var(--cyan) 0 16.6%, transparent 0 33.3%, var(--cyan) 0 50%, transparent 0 66.6%, var(--cyan) 0 83.3%, transparent 0); box-shadow: inset 0 0 0 1px var(--cyan); }
+.nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
+.nav ul a { font: 500 13.5px/1 var(--body); color: var(--ink-2); text-decoration: none; transition: color .2s; }
+.nav ul a:hover { color: var(--ink); }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--ink); color: var(--bg); font: 600 13.5px/1 var(--body); text-decoration: none; transition: transform .2s, background .2s; }
+.pill:hover { transform: translateY(-1px); background: #fff; }
+.pill.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.pill.ghost:hover { background: rgba(255, 255, 255, .06); }
+
+/* ---------- type ---------- */
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 500 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
+.eyebrow::before { content: ""; width: 18px; height: 1px; background: currentColor; }
+h1, h2, h3 { font-family: var(--display); letter-spacing: -.035em; margin: 0; font-weight: 600; }
+h1 { font-size: clamp(44px, 7.4vw, 104px); line-height: .95; }
+h2 { font-size: clamp(34px, 4.8vw, 64px); line-height: 1.02; }
+h3 { font-size: 22px; letter-spacing: -.02em; line-height: 1.2; }
+.muted { color: var(--ink-3); }
+.lede { font-size: clamp(17px, 1.5vw, 20px); color: var(--ink-2); max-width: 36em; }
+.mono { font-family: var(--mono); }
+
+.wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+section.solid { background: var(--bg); position: relative; }
+section.solid::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, var(--line-2), transparent); }
+.pad { padding: clamp(96px, 14vh, 160px) 0; }
+
+/* ---------- hero ---------- */
+.hero { min-height: 100vh; display: flex; align-items: center; padding-top: 80px; }
+.hero .wrap { display: grid; gap: 28px; }
+.hero .wrap > * { max-width: 640px; }
+.hero h1 span { color: var(--ink-3); }
+.hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; font: 500 12px/1 var(--mono); color: var(--ink-2);
+  background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px var(--line); }
+.chip b { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.scrollcue { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); font: 500 11px/1 var(--mono); letter-spacing: .16em; color: var(--ink-3); text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.scrollcue i { width: 1px; height: 40px; background: linear-gradient(var(--cyan), transparent); animation: cue 2.2s ease-in-out infinite; transform-origin: top; }
+@keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* ---------- problem ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 56px; box-shadow: 0 0 0 1px var(--line); }
+.stat { background: var(--bg-2); padding: 32px 28px; }
+.stat strong { display: block; font: 600 clamp(44px, 5.5vw, 72px)/1 var(--display); letter-spacing: -.04em; }
+.stat span { color: var(--ink-2); }
+.day { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.slot { padding: 18px; border-radius: 14px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.slot .t { font: 500 12px/1 var(--mono); color: var(--ink-3); }
+.slot .s { margin-top: 14px; font: 600 15px/1 var(--display); display: flex; align-items: center; gap: 8px; }
+.slot .s::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.slot.missed .s { color: var(--warn); } .slot.missed .s::before { background: var(--warn); }
+.slot.doubled .s { color: var(--bad); } .slot.doubled .s::before { background: var(--bad); }
+
+/* ---------- motivation ---------- */
+.split { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.photo { border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -30px rgba(0, 0, 0, .7); position: relative; }
+.photo figcaption { position: absolute; left: 14px; bottom: 14px; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 8px 10px; border-radius: 8px; background: rgba(6, 10, 18, .7); backdrop-filter: blur(8px); }
+.people { display: grid; gap: 14px; margin-top: 32px; }
+.person { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.person b { font: 500 12px/1.6 var(--mono); color: var(--cyan); letter-spacing: .06em; text-transform: uppercase; }
+.person span { color: var(--ink-2); }
+
+/* ---------- story (3D) ---------- */
+.story { position: relative; }
+.step { min-height: 100vh; display: flex; align-items: center; }
+.step .wrap { display: flex; }
+.card { width: min(440px, 100%); padding: 30px 30px 26px; border-radius: 22px; background: var(--panel); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 0 0 1px var(--line), 0 30px 80px -40px rgba(0, 0, 0, .9); opacity: .25; transform: translateY(24px); transition: opacity .6s, transform .6s cubic-bezier(.2, .7, .2, 1); }
+.step.on .card { opacity: 1; transform: none; }
+.card h2 { font-size: clamp(30px, 3.2vw, 44px); margin: 16px 0 14px; }
+.card p { margin: 0 0 18px; color: var(--ink-2); }
+.card .num { font: 500 11.5px/1 var(--mono); color: var(--ink-3); letter-spacing: .12em; float: right; margin-top: 1px; }
+.specs { margin: 18px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.specs li { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.specs li b { font: 500 11px/1.9 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.card .inset { display: flex; gap: 14px; align-items: center; margin: 6px 0 4px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px var(--line); }
+.card .inset img { width: 92px; height: 70px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; }
+.card .inset span { font-size: 13px; color: var(--ink-2); }
+.note { display: inline-flex; gap: 8px; margin-top: 14px; font: 500 11px/1.5 var(--mono); color: var(--ink-3); }
+.step.center .wrap { justify-content: flex-start; }
+.step.center .card { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; width: min(560px, 100%); padding-left: 0; }
+.step.center .card h2 { font-size: clamp(40px, 5.4vw, 76px); }
+.step.center .card p { font-size: 19px; }
+
+/* progress rail */
+.rail { position: fixed; right: 26px; top: 50%; transform: translateY(-50%); z-index: 6; display: grid; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.rail.show { opacity: 1; pointer-events: auto; }
+.rail a { display: grid; grid-template-columns: auto 22px; align-items: center; gap: 10px; justify-items: end; text-decoration: none; font: 500 10.5px/1 var(--mono); letter-spacing: .1em; color: transparent; transition: color .3s; }
+.rail a i { width: 14px; height: 2px; border-radius: 2px; background: var(--ink-3); opacity: .5; transition: width .3s, background .3s, opacity .3s; justify-self: end; }
+.rail a:hover { color: var(--ink-2); }
+.rail a.on { color: var(--cyan); }
+.rail a.on i { width: 22px; background: var(--cyan); opacity: 1; }
+.hud { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 6; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3);
+  display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-radius: 999px; background: rgba(8, 13, 22, .6); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px var(--line); opacity: 0; transition: opacity .4s; }
+.hud.show { opacity: 1; }
+.hud b { color: var(--cyan); font-weight: 500; }
+.hud .bar { width: 120px; height: 2px; background: var(--line-2); border-radius: 2px; overflow: hidden; }
+.hud .bar i { display: block; height: 100%; width: 0; background: var(--cyan); }
+
+/* ---------- AI ---------- */
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 56px; counter-reset: f; }
+.flow div { position: relative; padding: 22px 18px 20px; border-radius: 16px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.flow div::before { counter-increment: f; content: "0" counter(f); font: 500 11px/1 var(--mono); color: var(--cyan); letter-spacing: .1em; }
+.flow div:not(:last-child)::after { content: ""; position: absolute; right: -9px; top: 50%; width: 6px; height: 6px; border-top: 1px solid var(--ink-3); border-right: 1px solid var(--ink-3); transform: translateY(-50%) rotate(45deg); }
+.flow h3 { font-size: 18px; margin: 18px 0 6px; }
+.flow p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.state { padding: 22px; border-radius: 16px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: center; }
+.state h3 { font-size: 17px; margin-bottom: 4px; }
+.state p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.cup { width: 64px; height: 64px; border-radius: 14px; background: #0f1828; box-shadow: inset 0 0 0 1px var(--line-2); position: relative; overflow: hidden; }
+.cup::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 12px; height: 26px; border: 1.5px solid var(--ink-3); border-top: 0; border-radius: 0 0 10px 10px; }
+.cup i { position: absolute; width: 9px; height: 16px; border-radius: 6px; bottom: 15px; z-index: 1; }
+.cup.present i { background: var(--warn); } .cup.present i:nth-child(1) { left: 22px; transform: rotate(70deg); } .cup.present i:nth-child(2) { left: 32px; transform: rotate(-20deg); }
+.cup.none::after { border-color: transparent; } .cup.none::before { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font: 600 22px var(--display); color: var(--ink-3); }
+.tag { display: inline-block; margin-top: 18px; font: 500 12px/1 var(--mono); color: var(--ink-2); padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px var(--line); }
+.tag b { color: var(--cyan); font-weight: 500; }
+
+/* ---------- app ---------- */
+.phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 64px; }
+.phone { border-radius: 36px; padding: 10px; background: #111a29; box-shadow: inset 0 0 0 1px var(--line-2), 0 50px 90px -40px rgba(0, 0, 0, .9); }
+.phone > div { border-radius: 28px; background: #f4f7fb; color: #0d1726; padding: 22px 18px; min-height: 430px; font-size: 14px; }
+.phone .ph-head { font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #6a7a90; margin-bottom: 14px; }
+.phone h4 { font: 600 22px/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 4px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 12px; background: #e3e9f2; margin: 18px 0 14px; font-weight: 600; font-size: 13px; text-align: center; }
+.seg span { padding: 8px; border-radius: 9px; } .seg span:first-child { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.field { padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #dde4ee; margin-bottom: 10px; color: #3a4a60; }
+.btn { margin-top: 10px; padding: 13px; border-radius: 12px; background: #0d1726; color: #fff; text-align: center; font-weight: 600; }
+.btn.cy { background: #0aa7bd; }
+.dose { margin-top: 16px; padding: 16px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #dde4ee; }
+.dose .row { display: flex; justify-content: space-between; align-items: baseline; }
+.dose big { font: 600 28px/1 var(--display); letter-spacing: -.02em; }
+.win { margin: 14px 0 4px; height: 8px; border-radius: 8px; background: #e3e9f2; position: relative; }
+.win i { position: absolute; left: 38%; width: 30%; top: 0; bottom: 0; border-radius: 8px; background: #0aa7bd; }
+.ok { color: #0a8a5b; font-weight: 600; font-size: 12.5px; }
+.small { font-size: 12px; color: #6a7a90; }
+.pt { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e3e9f2; }
+.pt .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: #dff6f9; color: #087f90; }
+.pt .st { font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 999px; background: #e5f7ef; color: #0a8a5b; }
+.pt .st.warn { background: #fff1de; color: #b26a00; }
+.phone-cap { margin-top: 16px; font: 500 11.5px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); text-align: center; }
+
+/* ---------- demo ---------- */
+.steps { display: grid; gap: 0; margin-top: 40px; }
+.steps div { display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
+.steps div:last-child { border-bottom: 1px solid var(--line); }
+.steps b { font: 500 12px/1.8 var(--mono); color: var(--cyan); }
+.steps h3 { font-size: 18px; margin-bottom: 2px; }
+.steps p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.callout { margin-top: 24px; padding: 20px 22px; border-radius: 16px; background: linear-gradient(135deg, var(--cyan-dim), transparent 70%); box-shadow: inset 0 0 0 1px rgba(62, 214, 234, .25); }
+.callout b { display: block; font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); margin-bottom: 10px; }
+.callout p { margin: 0; color: var(--ink-2); }
+
+/* ---------- benefits / market / future ---------- */
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 56px; }
+.tile { padding: 28px 26px; border-radius: var(--radius); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.tile h3 { margin: 12px 0 16px; }
+.tile ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; color: var(--ink-2); font-size: 15px; }
+.tile li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+.tile li::before { content: "✓"; color: var(--cyan); font-size: 13px; line-height: 1.7; }
+.funnel { display: grid; gap: 10px; margin-top: 56px; }
+.lvl { display: grid; grid-template-columns: 90px 1fr 120px; gap: 18px; align-items: center; }
+.lvl b { font: 500 12px/1 var(--mono); letter-spacing: .1em; color: var(--ink-3); }
+.lvl .bar { height: 54px; border-radius: 12px; background: linear-gradient(90deg, rgba(62, 214, 234, .3), rgba(62, 214, 234, .08)); box-shadow: inset 0 0 0 1px rgba(62, 214, 234, .3); display: flex; align-items: center; padding: 0 16px; color: var(--ink-2); font-size: 14px; transform-origin: left; }
+.lvl strong { font: 600 30px/1 var(--display); letter-spacing: -.03em; text-align: right; }
+.lvl.cap .bar { background: var(--cyan); color: var(--bg); font-weight: 600; box-shadow: none; }
+.source { margin-top: 18px; font: 400 12px/1.5 var(--mono); color: var(--ink-3); }
+.future { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 56px; }
+.future div { padding: 26px 22px; border-radius: var(--radius); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); min-height: 190px; display: flex; flex-direction: column; }
+.future b { font: 500 11px/1 var(--mono); color: var(--cyan); letter-spacing: .1em; }
+.future h3 { margin: auto 0 6px; padding-top: 40px; }
+.future p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.prio { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.prio div b { display: block; font: 600 16px/1.3 var(--display); margin-bottom: 6px; }
+.prio div span { color: var(--ink-2); font-size: 14.5px; }
+
+/* ---------- close ---------- */
+.close { min-height: 92vh; display: flex; align-items: center; text-align: center; }
+.close h2 { font-size: clamp(44px, 7vw, 100px); line-height: .98; }
+.close h2 span { color: var(--ink-3); }
+footer { position: relative; z-index: 3; background: var(--bg); border-top: 1px solid var(--line); padding: 28px 0 40px; font: 400 12.5px/1.6 var(--mono); color: var(--ink-3); }
+footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.reveal.in { opacity: 1; transform: none; }
+#loader { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); transition: opacity .8s, visibility .8s; font: 500 11px/1 var(--mono); letter-spacing: .16em; color: var(--ink-3); text-transform: uppercase; }
+#loader.done { opacity: 0; visibility: hidden; }
+#loader i { display: block; width: 160px; height: 1px; margin-top: 16px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); animation: load 1.4s linear infinite; }
+@keyframes load { from { transform: translateX(-40%); } to { transform: translateX(40%); } }
+
+@media (max-width: 960px) {
+  .nav ul { display: none; }
+  .split, .phones, .three, .future, .prio, .states { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr 1fr; } .flow div::after { display: none; }
+  .stats { grid-template-columns: 1fr; }
+  .day { grid-template-columns: 1fr 1fr; }
+  .step { align-items: flex-end; padding-bottom: 8vh; }
+  .card { width: 100%; padding: 22px; }
+  .card h2 { font-size: 28px; }
+  .rail { display: none; }
+  .lvl { grid-template-columns: 52px 1fr 86px; gap: 10px; } .lvl strong { font-size: 22px; }
+  .hud { display: none; }
+  .hero { align-items: flex-end; padding-bottom: 96px; }
+  .hero::before { content: ""; position: absolute; inset: 42% 0 0; background: linear-gradient(transparent, var(--bg) 22%); pointer-events: none; }
+  .hero .wrap { position: relative; }
+  .hero h1 { font-size: 48px; }
+  .hero .lede { font-size: 16px; }
+  .scrollcue { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal, .card { transition: none; opacity: 1; transform: none; }
+  .scrollcue i, #loader i { animation: none; }
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loader"><div>Loading MedDispense<i></i></div></div>
+<div id="glow"></div>
+<div id="stage"></div>
+
+<nav class="nav">
+  <a class="brand" href="#top"><i></i>MedDispense</a>
+  <ul>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#device">Device</a></li>
+    <li><a href="#ai">AI</a></li>
+    <li><a href="#app">App</a></li>
+    <li><a href="#impact">Impact</a></li>
+  </ul>
+  <a class="pill" href="#device">See inside</a>
+</nav>
+
+<nav class="rail" id="rail" aria-label="Components"></nav>
+<div class="hud" id="hud"><span>Explode</span><span class="bar"><i id="hudbar"></i></span><b id="hudpart">assembled</b></div>
+
+<main id="top">
+  <!-- ======================= hero (model visible behind) ======================= -->
+  <section class="hero" style="position:relative">
+    <div class="wrap">
+      <span class="eyebrow">WAICY 2026 · World AI Competition for Youth</span>
+      <h1>The right dose.<br><span>Every single time.</span></h1>
+      <p class="lede">MedDispense is an AI-powered, six-chamber medication dispenser for people living with dementia. It releases each dose on schedule, counts every pill, and checks that it was taken.</p>
+      <div class="ctas"><a class="pill" href="#device">Take it apart ↓</a><a class="pill ghost" href="#ai">How the AI works</a></div>
+      <div class="chips"><span class="chip"><b></b>Raspberry Pi 5</span><span class="chip"><b></b>Computer vision</span><span class="chip"><b></b>Six-chamber dispenser</span></div>
+    </div>
+    <div class="scrollcue">Scroll<i></i></div>
+  </section>
+
+  <!-- ======================= problem ======================= -->
+  <section class="solid pad" id="problem">
+    <div class="wrap">
+      <span class="eyebrow reveal">01 · The problem</span>
+      <h2 class="reveal" style="margin-top:20px">One slip of memory,<br><span class="muted">and the dose goes wrong.</span></h2>
+      <p class="lede reveal" style="margin-top:22px">Memory impairment turns a simple pill into a daily risk, and every mistake compounds a person’s health. A missed dose leaves a condition undertreated; a repeated one can be an accidental overdose.</p>
+      <div class="stats reveal">
+        <div class="stat"><strong data-count="57" data-suffix="M">57M</strong><span>people worldwide live with dementia</span></div>
+        <div class="stat"><strong data-count="18" data-suffix="%">18%</strong><span>forget to take their medication</span></div>
+        <div class="stat"><strong data-count="5" data-suffix="%">5%</strong><span>take it more often than prescribed</span></div>
+      </div>
+      <p class="mono reveal" style="margin:40px 0 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)">A day of doses: what forgetting looks like · one patient, four slots</p>
+      <div class="day reveal">
+        <div class="slot"><div class="t">08:00</div><div class="s">Taken</div></div>
+        <div class="slot missed"><div class="t">13:00</div><div class="s">Missed</div></div>
+        <div class="slot"><div class="t">18:00</div><div class="s">Taken</div></div>
+        <div class="slot doubled"><div class="t">21:00</div><div class="s">Doubled</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= motivation ======================= -->
+  <section class="solid pad">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow reveal">Why I built it</span>
+        <h2 class="reveal" style="margin-top:20px">She managed every dose, every single day.</h2>
+        <p class="lede reveal" style="margin-top:22px">My grandfather lived with dementia; my grandmother was his full-time caregiver. Every dose needed her attention. I wanted to build something to lift that weight, for her and for every family like mine.</p>
+        <div class="people reveal">
+          <div class="person"><b>Grandfather</b><span>lived with dementia and relied on others for daily routines.</span></div>
+          <div class="person"><b>Grandmother</b><span>was the caregiver, watching every dose and schedule.</span></div>
+          <div class="person"><b>The goal</b><span>reduce that caregiver burden with technology.</span></div>
+        </div>
+      </div>
+      <figure class="photo reveal" style="margin:0"><img src="assets/prototype-front.jpg" alt="The MedDispense prototype: six grey-lidded hoppers on black acrylic decks with a touchscreen on the front" loading="lazy"><figcaption>MedDispense prototype</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ======================= story: the exploded device ======================= -->
+  <section class="story" id="device">__STEPS__</section>
+
+  <!-- ======================= AI ======================= -->
+  <section class="solid pad" id="ai">
+    <div class="wrap">
+      <span class="eyebrow reveal">03 · How the AI works</span>
+      <h2 class="reveal" style="margin-top:20px">After each dispense,<br><span class="muted">the camera checks what remains.</span></h2>
+      <p class="lede reveal" style="margin-top:22px">The dispenser doesn’t just hand over medication; it verifies it. A convolutional neural network looks at the container and decides whether the dose is still sitting there.</p>
+      <div class="flow reveal">
+        <div><h3>Camera</h3><p>captures the container right after dispensing.</p></div>
+        <div><h3>Image</h3><p>is fed into a trained neural network.</p></div>
+        <div><h3>CNN classifies</h3><p>into one of three possible states.</p></div>
+        <div><h3>Status</h3><p>are pills still sitting in the container?</p></div>
+        <div><h3>Caregiver</h3><p>is notified if pills remain past the window.</p></div>
+      </div>
+      <div class="states reveal">
+        <div class="state"><div class="cup present"><i></i><i></i></div><div><h3>Pills present</h3><p>Not taken yet. The caregiver gets flagged.</p></div></div>
+        <div class="state"><div class="cup"></div><div><h3>No pills present</h3><p>The expected, healthy outcome. Logged automatically.</p></div></div>
+        <div class="state"><div class="cup none"></div><div><h3>No container</h3><p>The dispenser is empty or the container was removed.</p></div></div>
+      </div>
+      <div class="tag reveal"><b>900</b> labeled training images · <b>3</b> classification categories · runs on-device on the Raspberry Pi 5</div>
+    </div>
+  </section>
+
+  <!-- ======================= app ======================= -->
+  <section class="solid pad" id="app">
+    <div class="wrap">
+      <span class="eyebrow reveal">04 · Smart medication management</span>
+      <h2 class="reveal" style="margin-top:20px">The app decides<br><span class="muted">when a dose can be taken.</span></h2>
+      <p class="lede reveal" style="margin-top:22px">Separate accounts for caregivers and patients, a dose window that blocks early requests, and one catalog for every patient a caregiver looks after.</p>
+      <div class="phones">
+        <div class="reveal"><div class="phone"><div>
+          <div class="ph-head">Login</div>
+          <h4>MedDispense</h4><span class="small">Sign in to your care account</span>
+          <div class="seg"><span>Caregiver</span><span>Patient</span></div>
+          <div class="field">max@family.com</div>
+          <div class="field">••••••••</div>
+          <div class="btn">Sign in</div>
+        </div></div><div class="phone-cap">Caregiver and patient accounts</div></div>
+        <div class="reveal"><div class="phone"><div>
+          <div class="ph-head">Dose reminder</div>
+          <h4>Today</h4><span class="small">Friday · 3 doses</span>
+          <div class="dose">
+            <div class="row"><span class="small">Morning dose</span><span class="ok">● in your window</span></div>
+            <div class="row" style="margin-top:8px"><big>8:00 AM</big></div>
+            <div class="win"><i></i></div>
+            <div class="small">Early requests blocked until 7:45</div>
+            <div class="btn cy">Dispense now</div>
+          </div>
+        </div></div><div class="phone-cap">A safe window, never a double dose</div></div>
+        <div class="reveal"><div class="phone"><div>
+          <div class="ph-head">Patient catalog</div>
+          <h4>Patients</h4><span class="small">Everyone at a glance</span>
+          <div style="margin-top:12px">
+            <div class="pt"><span class="av">GY</span><span><b>Grandpa Yao</b><br><span class="small">Next 8:00 AM</span></span><span class="st">On schedule</span></div>
+            <div class="pt"><span class="av">RW</span><span><b>Rita W.</b><br><span class="small">Next 12:30 PM</span></span><span class="st">On schedule</span></div>
+            <div class="pt"><span class="av">JD</span><span><b>Joan D.</b><br><span class="small">Missed 6:00 PM</span></span><span class="st warn">Needs attention</span></div>
+          </div>
+        </div></div><div class="phone-cap">Flags the dose that was left behind</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= demo ======================= -->
+  <section class="solid pad" id="demo">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow reveal">05 · The dispense</span>
+        <h2 class="reveal" style="margin-top:20px">From reminder<br><span class="muted">to verified.</span></h2>
+        <div class="steps reveal">
+          <div><b>01</b><span><h3>Schedule fires</h3><p>The app reminds the patient a dose is due.</p></span></div>
+          <div><b>02</b><span><h3>Servo rotates</h3><p>The bus servo turns the right chamber into place.</p></span></div>
+          <div><b>03</b><span><h3>Pills drop</h3><p>The dose falls through the laser gate and is counted.</p></span></div>
+          <div><b>04</b><span><h3>Vibration clears</h3><p>The central motor shakes lodged pills loose.</p></span></div>
+          <div><b>05</b><span><h3>Camera verifies</h3><p>The CNN checks the container, then the lock re-engages.</p></span></div>
+        </div>
+        <div class="callout reveal"><b>The safety layer</b><p>If a pill lodges, the vibration motor frees it so the laser gate still counts every pill. The lock then re-engages until the next approved window: no double doses.</p></div>
+      </div>
+      <figure class="photo reveal" style="margin:0"><img src="assets/prototype-side.jpg" alt="The MedDispense prototype seen from the side, ready to dispense" loading="lazy"><figcaption>The prototype, ready to dispense</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ======================= benefits ======================= -->
+  <section class="solid pad" id="impact">
+    <div class="wrap">
+      <span class="eyebrow reveal">06 · Who benefits</span>
+      <h2 class="reveal" style="margin-top:20px">Independence for patients,<br><span class="muted">visibility for everyone who cares.</span></h2>
+      <div class="three">
+        <div class="tile reveal"><span class="eyebrow">Patients</span><h3>Their own schedule</h3><ul><li>Follow a medication schedule on their own</li><li>More independence and daily confidence</li><li>Fewer mistakes from memory lapses</li></ul></div>
+        <div class="tile reveal"><span class="eyebrow">Families &amp; caregivers</span><h3>Peace of mind</h3><ul><li>Less time manually tracking doses</li><li>Alerts when something needs attention</li><li>Peace of mind from a distance</li></ul></div>
+        <div class="tile reveal"><span class="eyebrow">Care facilities</span><h3>Routines at scale</h3><ul><li>Manage routines across many patients</li><li>Reduce repetitive monitoring tasks</li><li>Hospitals and nursing homes, not just dementia</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= market ======================= -->
+  <section class="solid pad">
+    <div class="wrap">
+      <span class="eyebrow reveal">07 · Market opportunity</span>
+      <h2 class="reveal" style="margin-top:20px">A $494M reachable market,<br><span class="muted">from a $3.4B category.</span></h2>
+      <div class="funnel">
+        <div class="lvl reveal"><b>TAM</b><div class="bar" style="width:100%">Total addressable market, global 2025</div><strong>$3.4B</strong></div>
+        <div class="lvl reveal"><b>SAM</b><div class="bar" style="width:41%">Home and bedside</div><strong>$1.4B</strong></div>
+        <div class="lvl reveal"><b>SOM</b><div class="bar" style="width:15%">U.S. share</div><strong>$494M</strong></div>
+        <div class="lvl cap reveal"><b>Capture</b><div class="bar" style="width:6%"></div><strong>$2.5–4.9M</strong></div>
+      </div>
+      <p class="lede reveal" style="margin-top:28px">An aging population keeps growing the need for home medication support. Capturing 0.5–1% of the reachable market is enough to become a meaningful business.</p>
+      <p class="source reveal">Source: Global Market Insights, 2025. U.S. share and capture are my own assumptions.</p>
+    </div>
+  </section>
+
+  <!-- ======================= future ======================= -->
+  <section class="solid pad">
+    <div class="wrap">
+      <span class="eyebrow reveal">08 · The future</span>
+      <h2 class="reveal" style="margin-top:20px">The end goal:<br><span class="muted">a robot that roams the ward.</span></h2>
+      <div class="future">
+        <div class="reveal"><b>01</b><h3>Add wheels</h3><p>A drive base so it can move around the facility.</p></div>
+        <div class="reveal"><b>02</b><h3>More chambers</h3><p>More medications in a smaller, compressed unit.</p></div>
+        <div class="reveal"><b>03</b><h3>LiDAR + map</h3><p>Guided navigation over a mapped-out floor plan.</p></div>
+        <div class="reveal"><b>04</b><h3>Bedside to bedside</h3><p>Rounds the ward delivering each patient’s dose.</p></div>
+      </div>
+      <div class="prio reveal">
+        <div><b>Make the AI trustworthy</b><span>Improve accuracy and verify the dose was actually taken.</span></div>
+        <div><b>Make the mechanism reliable</b><span>Handle varied pill sizes and improve durability.</span></div>
+        <div><b>Prove it clinically</b><span>Controlled testing with healthcare professionals.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close">
+    <div class="wrap">
+      <span class="eyebrow reveal">MedDispense</span>
+      <h2 class="reveal" style="margin-top:24px">AI that turns a daily risk<br><span>into a daily guarantee.</span></h2>
+      <p class="lede reveal" style="margin:26px auto 0">Max Yao · WAICY 2026</p>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>MedDispense · Max Yao · World AI Competition for Youth 2026</span><span>3D model built from the device’s SolidWorks CAD (MAX_v4)</span></div></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const GLB_B64 = "__GLB__";
+const KEYS = __KEYS__;            // story keyframes (one per step)
+const STAGGER = ["screen", "box", "lid", "top", "hopper", "tallcol", "vcm", "rotor", "laser", "bracket", "servo", "mid", "shortcol", "fplate", "funnel", "legs", "pi", "power", "io", "stand"];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- renderer ---------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 20);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x0b1424, 2.1));
+const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(-2, 3, -2.5); scene.add(key);
+const rim = new THREE.DirectionalLight(0x3ed6ea, 1.4); rim.position.set(2.5, 1.2, 2); scene.add(rim);
+const root = new THREE.Group(); scene.add(root);
+
+const CYAN = new THREE.Color(0x3ed6ea);
+const TONES = { M_Clay: 0xd6dde8, M_ClayGrey: 0x7d8899, M_Ink: 0x1d2230, M_Glass: 0x9fb6cf };
+const parts = [];
+const pieceOf = id => parts.filter(p => p.piece === id);
+const ease = x => x * x * (3 - 2 * x);
+const SPAN = 0.55;
+const shareOf = (piece, u) => {
+  const k = STAGGER.indexOf(piece) / (STAGGER.length - 1);
+  return ease(THREE.MathUtils.clamp(u * (1 + SPAN) - SPAN * k, 0, 1));
+};
+function setExplode(u) {
+  for (const p of parts) p.obj.position.copy(p.rest).addScaledVector(p.move, shareOf(p.piece, u));
+}
+
+/* ---------- camera framing ---------- */
+const HOME_DIR = new THREE.Vector3(0.65, 0.95, -2.45).normalize();
+function dirAt(az, el) {
+  const d = HOME_DIR.clone();
+  d.applyAxisAngle(new THREE.Vector3(0, 1, 0), az * Math.PI / 180);
+  const side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize();
+  return d.applyAxisAngle(side, -(el || 0) * Math.PI / 180);
+}
+function frame(pieces, explode, az, el, pad) {
+  setExplode(explode); root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  for (const p of parts) if (!pieces || pieces.includes(p.piece)) box.expandByObject(p.obj);
+  const s = box.getBoundingSphere(new THREE.Sphere());
+  const dist = s.radius * (pad || 1.15) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
+  return { target: s.center.clone(), pos: s.center.clone().addScaledVector(dirAt(az || 0, el || 0), dist) };
+}
+let cams = [];
+
+/* ---------- load ---------- */
+const bytes = Uint8Array.from(atob(GLB_B64), c => c.charCodeAt(0));
+new GLTFLoader().parse(bytes.buffer, '', gltf => {
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const name = o.material.name, glass = name === 'M_Glass';
+    const mat = new THREE.MeshLambertMaterial({ color: TONES[name] ?? 0xd6dde8, transparent: true, opacity: glass ? .16 : 1, depthWrite: !glass, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    o.material = mat;
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 28), new THREE.LineBasicMaterial({ color: 0x0a0f18, transparent: true, opacity: glass ? .5 : .8 }));
+    o.add(lines);
+    const host = o.userData.piece ? o : o.parent;
+    const m = host.userData.explode || [0, 0, 0];
+    parts.push({ piece: host.userData.piece || 'stand', obj: host, mat, lines, glass, base: new THREE.Color(mat.color), rest: host.position.clone(), move: new THREE.Vector3(m[0], m[2], -m[1]), w: 1 });
+  });
+  root.add(gltf.scene);
+  cams = KEYS.map(k => frame(k.frame || k.focus, k.explode, k.az, k.el, k.pad));
+  setExplode(0);
+  resize(); onScroll();
+  document.getElementById('loader').classList.add('done');
+  requestAnimationFrame(loop);
+});
+
+/* ---------- scroll → state ---------- */
+const story = document.getElementById('device');
+const steps = [...story.querySelectorAll('.step')];
+const rail = document.getElementById('rail');
+const hud = document.getElementById('hud'), hudbar = document.getElementById('hudbar'), hudpart = document.getElementById('hudpart');
+KEYS.forEach((k, i) => { if (!k.rail) return; const a = document.createElement('a'); a.href = '#' + steps[i].id; a.innerHTML = `${k.rail}<i></i>`; a.dataset.i = i; rail.appendChild(a); });
+let S = 0;            // continuous step index
+function onScroll() {
+  const vh = innerHeight, top = story.offsetTop;
+  const raw = (scrollY + vh / 2 - top) / vh - 0.5;
+  S = THREE.MathUtils.clamp(raw, -1, KEYS.length - 1);
+  const near = Math.round(S);
+  steps.forEach((el, i) => el.classList.toggle('on', i === near));
+  const inStory = raw > -0.5 && raw < KEYS.length - 0.5;
+  rail.classList.toggle('show', inStory); hud.classList.toggle('show', inStory);
+  rail.querySelectorAll('a').forEach(a => a.classList.toggle('on', +a.dataset.i === near));
+}
+addEventListener('scroll', onScroll, { passive: true });
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // desktop: push the model to the right of the text column; mobile: up, above the card
+  if (w > 960) camera.setViewOffset(w, h, -w * 0.22, 0, w, h);
+  else camera.setViewOffset(w, h, 0, h * 0.24, w, h);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', () => { resize(); onScroll(); });
+
+/* ---------- frame loop ---------- */
+const tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3();
+let shown = 0, t0 = performance.now();
+const camP = new THREE.Vector3(), camT = new THREE.Vector3(); let first = true;
+function weights(k) { const set = KEYS[k].focus; return p => (!set || set.includes(p.piece)) ? 1 : 0; }
+function loop(now) {
+  const time = (now - t0) / 1000;
+  const s = Math.max(S, 0);
+  const k = Math.min(Math.floor(s), KEYS.length - 2), f = s - k;
+  const g = ease(THREE.MathUtils.clamp((f - 0.3) / 0.7, 0, 1));   // hold on each step, then glide
+  const A = KEYS[k], B = KEYS[k + 1];
+  const u = THREE.MathUtils.lerp(A.explode, B.explode, g);
+  setExplode(u);
+  tmpP.lerpVectors(cams[k].pos, cams[k + 1].pos, g);
+  tmpT.lerpVectors(cams[k].target, cams[k + 1].target, g);
+  if (first) { camP.copy(tmpP); camT.copy(tmpT); first = false; }
+  camP.lerp(tmpP, reduce ? 1 : 0.12); camT.lerp(tmpT, reduce ? 1 : 0.12);
+  // narrow screens: back the camera off so the model fits the width
+  const back = camera.aspect < 1 ? Math.min(1 / camera.aspect, 2.2) * 0.85 : 1;
+  camera.position.copy(camT).add(tmpP.subVectors(camP, camT).multiplyScalar(back)); camera.lookAt(camT);
+  // idle sway in the hero, fading out as the story begins
+  const sway = reduce ? 0 : Math.max(0, 1 - Math.max(S + 1, 0)) * 0.45 * Math.sin(time * 0.35);
+  root.rotation.y = sway;
+  // focus: ghost everything else, tint the focus
+  const wa = weights(k), wb = weights(k + 1);
+  const hasFocus = (A.focus ? 1 - g : 0) + (B.focus ? g : 0);
+  for (const p of parts) {
+    const w = THREE.MathUtils.lerp(wa(p), wb(p), g);
+    p.w += (w - p.w) * 0.2;
+    const ghost = 1 - p.w;
+    p.mat.opacity = p.glass ? 0.16 * (1 - ghost * .7) : 1 - ghost * 0.9;
+    p.mat.depthWrite = !p.glass && ghost < 0.5;
+    p.lines.material.opacity = (p.glass ? .5 : .8) * (1 - ghost * 0.8);
+    p.mat.color.copy(p.base).lerp(CYAN, p.w * hasFocus * (p.glass ? 0.2 : 0.28));
+    p.lines.material.color.setHex(0x0a0f18).lerp(CYAN, p.w * hasFocus * 0.9);
+  }
+  hudbar.style.width = (u * 100).toFixed(1) + '%';
+  const near = KEYS[THREE.MathUtils.clamp(Math.round(S), 0, KEYS.length - 1)];
+  hudpart.textContent = near.hud || '';
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- reveals + counters ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('[data-count]').forEach(el => {
+    const end = +el.dataset.count, suf = el.dataset.suffix || '';
+    if (reduce) return;
+    const t1 = performance.now();
+    const tick = n => { const x = Math.min((n - t1) / 1100, 1); el.textContent = Math.round(end * ease(x)) + suf; if (x < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  e.target.querySelectorAll('.bar').forEach(b => b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: reduce ? 0 : 1100, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+  io.unobserve(e.target);
+}), { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

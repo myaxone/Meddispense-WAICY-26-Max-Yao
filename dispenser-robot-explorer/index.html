@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pill Dispenser Explorer</title>
+<style>
+:root{
+  --bg:#eef0f5; --bg2:#dfe3ec; --panel:#ffffff; --ink:#1b1e27; --muted:#5d6475; --line:#d6dae4;
+  --accent:#e0702a; --accent-soft:#fbe6d8; --chip:#eef1f7;
+  --ok:#2f7d4f; --ok-soft:#dcf1e4; --cad:#3d5aa8; --cad-soft:#e0e7fa; --inf:#8a5a00; --inf-soft:#fbefd2; --usr:#7a3fb0; --usr-soft:#efe3fa;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14161c; --bg2:#1c2029; --panel:#1d2029; --ink:#e8eaf0; --muted:#9aa1b2; --line:#2e3340;
+    --accent:#ff8a3d; --accent-soft:#3a2618; --chip:#262a35;
+    --ok:#6fd39a; --ok-soft:#1b3326; --cad:#93a9ef; --cad-soft:#222b45; --inf:#f2c25c; --inf-soft:#3a2f14; --usr:#c9a0f2; --usr-soft:#2f2140;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14161c; --bg2:#1c2029; --panel:#1d2029; --ink:#e8eaf0; --muted:#9aa1b2; --line:#2e3340;
+  --accent:#ff8a3d; --accent-soft:#3a2618; --chip:#262a35;
+  --ok:#6fd39a; --ok-soft:#1b3326; --cad:#93a9ef; --cad-soft:#222b45; --inf:#f2c25c; --inf-soft:#3a2f14; --usr:#c9a0f2; --usr-soft:#2f2140;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.01em}
+header .note{color:var(--muted);font-size:12.5px;flex:1}
+header button{flex:none}
+main{flex:1;display:grid;grid-template-columns:250px 1fr 360px;min-height:0}
+aside{background:var(--panel);overflow:auto;min-height:0}
+#parts{border-right:1px solid var(--line);padding:10px 8px 16px}
+#info{border-left:1px solid var(--line);padding:16px 18px 24px}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 8px 4px}
+.sec:first-child{margin-top:4px}
+.pbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:5px 8px;border-radius:7px;cursor:pointer;font:inherit}
+.pbtn:hover{background:var(--chip)}
+.pbtn.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pbtn .sw{width:10px;height:10px;border-radius:3px;flex:none;border:1px solid rgba(127,127,127,.35)}
+.pbtn .n{margin-left:auto;font-size:11px;color:var(--muted)}
+.refs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 8px}
+.refs figure{margin:0;cursor:zoom-in}
+.refs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.refs figcaption{font-size:11px;color:var(--muted);line-height:1.3;margin-top:2px}
+#stage{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 35%,var(--bg) 0%,var(--bg2) 100%)}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+.tools{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.tools .row{display:flex;gap:6px;flex-wrap:wrap}
+button.t{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;min-width:34px}
+button.t:hover{border-color:var(--accent)}
+button.t[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.slider{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--muted);width:max-content}
+.slider input{width:120px;accent-color:var(--accent)}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-size:12px;padding:3px 8px;border-radius:6px;transform:translate(12px,12px);white-space:nowrap;display:none}
+.hint{position:absolute;right:12px;bottom:10px;font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 9px;opacity:.92}
+#info h2{margin:0 0 4px;font-size:19px;line-height:1.25}
+#info .sub{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 12px}
+.b{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+.b.photo{background:var(--ok-soft);color:var(--ok)}
+.b.cad{background:var(--cad-soft);color:var(--cad)}
+.b.inf{background:var(--inf-soft);color:var(--inf)}
+.b.user{background:var(--usr-soft);color:var(--usr)}
+#info h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:18px 0 6px}
+#info p{margin:0 0 10px}
+#info ul,#info ol{margin:0 0 10px;padding-left:18px}
+#info li{margin:3px 0}
+table.specs{width:100%;border-collapse:collapse;font-size:13px}
+table.specs td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.specs td:first-child{color:var(--muted);width:42%;padding-right:10px}
+.flow{list-style:none;padding:0!important;counter-reset:f}
+.flow li{counter-increment:f;display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+.flow li::before{content:counter(f);flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.lnk{border:0;background:none;color:var(--accent);font:inherit;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.callout{background:var(--chip);border-radius:8px;padding:9px 11px;font-size:12.5px;color:var(--muted);margin:10px 0}
+#modal{position:fixed;inset:0;background:rgba(8,10,14,.86);display:none;z-index:10}
+#modal.open{display:block}
+#mwrap{position:absolute;inset:0;overflow:hidden;cursor:grab}
+#mwrap img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none}
+#mbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(20,22,28,.9);color:#dfe3ea;border-radius:10px;padding:6px 10px;font-size:13px}
+#mbar button{background:#2c303b;color:#fff;border:0;border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit}
+#mcap{padding:0 6px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1000px){
+  main{grid-template-columns:1fr;grid-template-rows:58vh auto auto}
+  #stage{order:1} #info{order:2;border-left:0;border-top:1px solid var(--line)} #parts{order:3;border-right:0;border-top:1px solid var(--line)}
+  header .note{display:none}
+  .hint{display:none}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <h1>Pill Dispenser Explorer</h1>
+  <span class="note">Six-hopper pill dispenser, modeled from the SolidWorks CAD (MAX_v4), the final build photos, and the builder's notes.</span>
+  <button class="t" id="theme" title="Toggle light/dark">◐</button>
+</header>
+<main>
+  <aside id="parts"></aside>
+  <section id="stage">
+    <div id="view"></div>
+    <div class="tools">
+      <div class="row">
+        <button class="t" id="zin" title="Zoom in">＋</button>
+        <button class="t" id="zout" title="Zoom out">－</button>
+        <button class="t" id="home" title="Reset view">Reset</button>
+      </div>
+      <div class="row">
+        <button class="t" id="anim" aria-pressed="false" title="Dispense pills from each hopper in turn">▶ Dispense</button>
+        <button class="t" id="box" aria-pressed="false" title="Slide the pill box out on its magnetic rails">Pull out box</button>
+      </div>
+      <div class="row">
+        <button class="t" id="xray" aria-pressed="false" title="Fade everything except the selection">X-ray</button>
+        <button class="t" id="iso" aria-pressed="false" title="Show only the selection">Isolate</button>
+      </div>
+      <label class="slider">Explode <input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+    </div>
+    <div id="tip"></div>
+    <div class="hint">Drag to orbit · Scroll / pinch to zoom · Right-drag to pan · Click a part · Double-click to focus</div>
+  </section>
+  <aside id="info"></aside>
+</main>
+<div id="modal"><div id="mwrap"><img id="mimg" alt=""></div>
+  <div id="mbar"><button id="mzo">－</button><button id="mzi">＋</button><button id="mfit">Fit</button><span id="mcap"></span><button id="mclose">Close ✕</button></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- reference images ---------- */
+const REFS = {
+  front:    {src:'assets/final-front.jpg',     cap:'Final build: front, screen in wooden frame'},
+  angle:    {src:'assets/final-angle.jpg',     cap:'Final build: top/side, lids and labeled hoppers'},
+  assembly: {src:'assets/assembly-servo.jpg',  cap:'Assembly: revolver stacks, servo brackets, columns, base electronics'},
+  cadfinal: {src:'assets/cad-final.png',       cap:'CAD (latest): full stack with slanted funnel, base electronics, screen'},
+  cadfinal2:{src:'assets/cad-final-2.jpg',     cap:'CAD (latest, second export): same full-stack view'},
+  photo:    {src:'assets/build-photo.jpg',     cap:'Voice coil motor in printed housing'},
+  top:      {src:'assets/cad-top.png',         cap:'CAD (older): top view, rotors under hoppers'},
+  servo:    {src:'assets/cad-servo-mount.png', cap:'CAD (older): servo base under a hopper'},
+  under:    {src:'assets/cad-underside.png',   cap:'CAD (older): underside, MG996 + rotor'},
+  overview: {src:'assets/cad-overview.png',    cap:'CAD (older): early assembly'},
+};
+
+/* ---------- part knowledge ---------- */
+const STATION_COLORS = [0xe4572e,0xf3a712,0x76b041,0x17bebb,0x5b6cd8,0xc04ec2];
+const PARTS = {
+  'lid': {name:'Hopper lid', section:'Hopper station', color:'#9c9fa3', src:['photo','cad'], multi:6,
+    summary:'Gray printed cap with a raised fin grip. You lift it off to refill the hopper, and it keeps dust and moisture away from the pills.',
+    how:['It sits over the hopper lip on the top deck; the fin gives fingers something to twist and lift.','The CAD places one lid (on hopper 1 of 6); the build photos show a lid on every hopper, so the other five copy its height.'],
+    specs:[['Size (CAD)','Ø82 × 11 mm cap, fin 68 × 8.5 × 20 mm'],['Material','Gray PLA (FDM)'],['Count','6']], refs:['angle','front','cadfinal']},
+  'hopper': {name:'Hopper', section:'Hopper station', color:'#232427', src:['photo','cad'], multi:6,
+    summary:'Black printed funnel that stores one medication. Each hopper carries a numbered label so the software knows which pill is in which channel.',
+    how:['The cone guides pills down into the revolver by gravity.','Its lip hangs in a Ø70 mm opening in the top deck; the Ø50 mm neck drops onto the revolver drum.','The six hoppers sit on an 85 mm circle, 60° apart.','The colored disk inside is only in this model, to tell the six channels apart.'],
+    specs:[['Count','6 (labeled 1–6)'],['Size (CAD)','Ø82 mm top · Ø50 mm neck · 78 mm tall'],['Station circle','R 85 mm'],['Material','Black PLA']], refs:['angle','front','assembly']},
+  'housing': {name:'Revolver drum', section:'Hopper station', color:'#9c9fa3', src:['photo','cad'], multi:6,
+    summary:'The gray printed drum (CAD part "barrel") between the hopper neck and the servo bracket. It encloses the rotating pill revolver.',
+    how:['Its tight fit around the revolver stops pills from slipping past the pockets.','In the photos it prints as stacked rings, so it can come apart to swap the revolver for a different pill size.'],
+    specs:[['Size (CAD)','Ø54 × 31 mm'],['Height','192–223 mm above the base'],['Material','Gray PLA']], refs:['assembly','front']},
+  'rotor': {name:'Pill revolver', section:'Hopper station', color:'#cfd2d6', src:['cad','user','inf'], multi:6, reveal:['housing'],
+    summary:'Rotating disk with a ring of pill-sized pockets, driven directly by the servo below through a coupler. Each pocket picks up one pill from the hopper and carries it round to the drop opening.',
+    how:['Pocket size sets how many pills each pocket holds (ideally one), so every index step releases one pill.','The drop opening is beside the axis, where the laser gate sits, not toward the centre of the machine.','The pocket count (7) comes from the older CAD; the newest CAD models the drum only.'],
+    specs:[['Pockets','7 (older CAD)'],['Pill (CAD)','Capsule Ø8 × 21 mm'],['Drive','Servo spline → Ø20 mm coupler → hub']], refs:['top','under','assembly']},
+  'baffle': {name:'Cutoff baffle', section:'Hopper station', color:'#3d3f45', src:['cad','inf'], multi:6, reveal:['housing'],
+    summary:'Fixed wedge above the revolver at the drop position: the dark sector inside each hopper in the older CAD top view.',
+    how:['It shields the pocket over the drop hole from the pills piled above, so only the one pill already in the pocket falls.','As a pocket passes under its edge, extra pills get pushed back.'],
+    specs:[['Coverage','≈ one pocket']], refs:['top']},
+  'bracket': {name:'Servo bracket (laser-gate cutout)', section:'Hopper station', color:'#a9acb0', src:['photo','user','cad'], multi:6,
+    summary:'Gray printed mount (CAD "Part3") that hangs from under the revolver down to the servo deck and holds the servo right under it. Part of it is cut away so a laser gate can see across the pill drop path.',
+    how:['It stands on the servo deck between 172 and 192 mm.','The cutout sits on the side of the drop opening, where the laser gate slots in.','The coupler from the servo passes up through the hole in its top.'],
+    specs:[['Size (CAD)','78 × 55 × 20 mm'],['Material','Gray PLA'],['Cutout','Laser-gate window beside the drop pocket']], refs:['assembly','servo']},
+  'laser': {name:'Laser gate (pill counter)', section:'Hopper station', color:'#d8322e', src:['user','cad'], multi:6, reveal:['bracket','servo','housing'],
+    summary:'A U-shaped slot sensor: emitter and receiver face each other across the drop path, through the bracket cutout. Each falling pill breaks the beam briefly, and the Pi counts that as one pill.',
+    how:['The receiver output changes state while the beam is blocked. The Pi reads that edge on a GPIO pin and adds one to that hopper\'s count.',
+         'Counting means the software doesn\'t have to trust the servo blindly. If the revolver turns and no pill is counted, it can retry. If two are counted, it can warn (inferred behavior).',
+         'In the CAD each gate sits 25.8 mm to the side of its hopper axis, 175–185 mm above the base.',
+         'In the animation the beam flashes and the screen counter updates as each pill passes.'],
+    specs:[['Size (CAD)','32 × 29 × 10 mm'],['Per station','1 emitter + 1 receiver'],['Signal','Digital break-beam → Pi GPIO']], refs:['assembly']},
+  'servo': {name:'Servo (MG996R)', section:'Hopper station', color:'#202226', src:['cad','user'], multi:6, reveal:['bracket'],
+    summary:'Metal-gear servo directly under each revolver, held by the bracket, with its output spline coupled to the revolver hub.',
+    how:['The servo body is centred 75 mm from the machine axis; its spline, 10 mm off the body centre, lands on the hopper axis at 85 mm.',
+         'The body passes through a cutout in the servo deck: it spans 143–188 mm above the base, and the deck is at 168–172 mm.',
+         'Driven by 50 Hz PWM from the servo control board.'],
+    specs:[['Voltage','4.8–7.2 V'],['Stall torque','9.4 kg·cm @4.8 V · 11 kg·cm @6 V'],['Speed','0.17 s/60° @4.8 V'],['Size (CAD)','53.5 × 20 × 44.6 mm incl. flange'],['Mass','≈ 55 g']], refs:['assembly','under']},
+
+  'top-plate': {name:'Top deck', section:'Frame', color:'#24262c', src:['photo','user','cad'],
+    summary:'Black acrylic disk that holds the six hoppers. Six tall columns support it, each fixed with 2 screws: 12 holes in all.',
+    how:['The hopper openings are on an 85 mm circle, with the columns between the hoppers at the rim.','The silver screw heads you see in pairs at the edge are the column fixings.'],
+    specs:[['Size (CAD)','Ø260 × 4 mm'],['Height','285–289 mm'],['Hopper holes','6 × Ø70 mm'],['Column holes','12 (2 × 6)']], refs:['angle','front']},
+  'tall-col': {name:'Tall column', section:'Frame', color:'#9c9fa3', src:['photo','user','cad'], multi:6,
+    summary:'Gray printed rectangular column (CAD "shaft") that sets the hopper-tier height between the servo deck and the top deck.',
+    how:['Each column end is centered on 2 screw holes, so it can\'t twist.','Six columns sit between the hoppers at 0°, 60°, … so you can reach and see each station.'],
+    specs:[['Count','6'],['Size (CAD)','113.4 × 20 × 10.4 mm'],['Screws','2 per end']], refs:['assembly','front']},
+  'mid-plate': {name:'Servo deck', section:'Frame', color:'#24262c', src:['photo','user','cad'],
+    summary:'Black acrylic deck (CAD "servobase") that carries the six servo brackets. Each station has a servo cutout and a drop hole under its laser gate, and larger holes near the rim pass wiring through.',
+    how:['Pills fall through the drop holes into the funnel below.','The tall columns stand on its top face. The short columns hold it up from below, offset from the tall ones.'],
+    specs:[['Size (CAD)','Ø260 × 4 mm'],['Height','168–172 mm'],['Drop holes','6']], refs:['assembly']},
+  'short-col': {name:'Short column', section:'Frame', color:'#9c9fa3', src:['photo','user','cad'], multi:6,
+    summary:'Short printed spacer (CAD "shaft2") between the funnel deck and the servo deck. These sit halfway between the tall columns, rotated 30° from them.',
+    how:['Because they are staggered, their screws never compete with the tall-column screws for the same spot on the servo deck.','Staggering also spreads the load around the plate.'],
+    specs:[['Count','6'],['Length (CAD)','30 mm'],['Offset','30° from the tall columns']], refs:['assembly','front']},
+  'funnel-plate': {name:'Funnel deck', section:'Frame', color:'#24262c', src:['photo','cad'],
+    summary:'Black acrylic ring with a large center opening; the funnel hangs from it. The laser-gate cables loop around under it.',
+    how:['The open center lets pills from all six drop holes land in the one funnel.'],
+    specs:[['Size (CAD)','Ø260 × 4 mm, Ø200 mm opening'],['Height','134–138 mm']], refs:['assembly','cadfinal']},
+  'leg': {name:'Lower column', section:'Frame', color:'#9c9fa3', src:['photo','cad'], multi:5,
+    summary:'Long printed columns (CAD "shaft3") from the base up to the funnel deck, making room for the electronics, pill box and screen.',
+    how:['The CAD puts them at the same angles as the tall columns (0°, 60°, …), not in line with the short ones.','There are five: the slot at −120° is left open for the screen.'],
+    specs:[['Count','5'],['Length (CAD)','130 mm']], refs:['assembly','cadfinal']},
+  'base-plate': {name:'Base deck', section:'Frame', color:'#24262c', src:['photo','user','cad'],
+    summary:'Bottom black acrylic disk. It carries the battery, the converter and driver boards, the Raspberry Pi, the pill-box rails, and the screen mount.',
+    how:['Heavy parts (battery, converters) sit low, which keeps the tall machine stable.'],
+    specs:[['Size (CAD)','Ø260 mm'],['Overall height','≈ 320 mm to the lid grips']], refs:['assembly','cadfinal']},
+  'center-bracket': {name:'Lower voice-coil unit', section:'Frame', color:'#a7a9ac', src:['cad'],
+    summary:'The CAD places a second voice-coil unit (the same vibratop + vibrabottom shells) standing at the centre of the servo deck. This is what the older notes called a center bracket.',
+    how:['Likely shakes the servo tier so pills don\'t hang up at the drop holes (inferred).'],
+    specs:[['Height (CAD)','175–205 mm'],['Shells','Ø30 mm']], refs:['cadfinal']},
+
+  'funnel': {name:'Slanted collection funnel', section:'Pill path', color:'#d9dadc', src:['user','cad'],
+    summary:'One funnel catches pills from all six channels. It slants off to one side so its outlet lands right over the pill box, not in the middle where the electronics are.',
+    how:['From the Ø220 mm rim it curves toward a Ø20 mm outlet 95 mm off the axis (at −30°), so pills slide straight to the spout.','Because it is off-center, the center of the base stays free for the Pi and power electronics.'],
+    specs:[['Size (CAD)','Ø220 mm rim → Ø20 mm outlet, 77 mm tall'],['Height','57–134 mm'],['Inputs','6 drop holes'],['Output','1 spout → pill box']], refs:['cadfinal','cadfinal2','assembly']},
+  'pill-box': {name:'Pill box', section:'Pill path', color:'#f4f4f4', src:['user','cad'],
+    summary:'Open box under the funnel spout that collects the dispensed pills. It rides on a slider on magnetized rails, so you can pull it straight out to take the pills and push it back until it clicks into place.',
+    how:['It slides out radially, away from the centre, at −30°.','Try "Pull out box" in the toolbar. The pills you dispensed slide out with it, and dispensing pauses until it is back.'],
+    specs:[['Size (CAD)','48 × 40 × 40 mm + 9 mm handle'],['Slider (CAD)','40 × 48 × 5.3 mm'],['Retention','Magnets']], refs:['cadfinal']},
+  'rails': {name:'Magnetized rails', section:'Pill path', color:'#9c9fa3', src:['user','cad'],
+    summary:'Rail plate on the base that the pill box slider runs along, with magnets at the docked end.',
+    how:['The rails keep the box square under the spout. The magnets hold it firmly but let go with a light pull.','The CAD includes a 38 × 9 × 4.5 mm magnet part but doesn\'t place it, so the magnets here are drawn at the inner end.'],
+    specs:[['Size (CAD)','60 × 48 × 5 mm'],['Magnets','At docked end (position inferred)']], refs:['cadfinal']},
+
+  'pi': {name:'Raspberry Pi 5', section:'Electronics', color:'#2e7d32', src:['user','photo','cad'],
+    summary:'The controller. It runs the touchscreen interface, drives the six servos through the servo board, and reads the six laser gates to count pills.',
+    how:['The CAD uses a Raspberry Pi 5 model, mounted flat on the base at the back.','A dispense request turns into: index a servo, wait for the laser-gate count, repeat until the target number is reached.','The display connects over HDMI; touch over USB.'],
+    specs:[['Model (CAD)','Raspberry Pi 5'],['Board size','85 × 56 mm']], refs:['assembly']},
+  'screen': {name:'Touchscreen display', section:'Electronics', color:'#c9a46c', src:['user','photo','cad'],
+    summary:'7-inch capacitive touchscreen in a printed mount on the front of the lower tier. In the model it shows a live pill count for each hopper.',
+    how:['The CAD tilts it 5° back for easy viewing and touch.','It sits between two legs, facing outward at −120°.'],
+    specs:[['Panel (CAD)','7" 1024 × 600 capacitive · 166 × 124 × 15 mm'],['Mount (CAD)','167 × 127 × 39 mm'],['Link','HDMI + USB (touch)']], refs:['front','angle','cadfinal']},
+  'battery': {name:'Battery pack', section:'Electronics', color:'#3b3e46', src:['user','cad'],
+    summary:'Battery pack in a printed shell (CAD "power_shell") on the base, powering everything through the converters, so the dispenser runs without a wall socket.',
+    how:['Mounting it on the base keeps the center of gravity low.','Separate supplies stop servo current spikes from browning out the Pi or the screen.'],
+    specs:[['Shell (CAD)','76 × 93 × 26 mm'],['Capacity / chemistry','Not specified']], refs:['assembly']},
+  'conv': {name:'Buck converter (LM2596)', section:'Electronics', color:'#1f4fb5', src:['user','photo','cad'],
+    summary:'Blue LM2596 DC-DC board that steps the battery voltage down. The builder\'s notes call for separate supplies for the servos, the laser gates and the screen.',
+    how:['The CAD has two LM2596 boards: one placed on the base (shown) and one with no position in the assembly.','The servo rail needs the most current. Six MG996Rs can each pull 2 A or more at stall, though only one moves at a time.','One board in the photo has a 3-digit voltage display.'],
+    specs:[['Module (CAD)','LM2596, 4–40 V in → 1.3–37 V out'],['Size','66 × 36 mm']], refs:['assembly']},
+  'hbridge': {name:'H-bridge (L298N)', section:'Electronics', color:'#c62828', src:['cad'],
+    summary:'Dual H-bridge driver board on the base. It can push current both ways through a coil, which is what the voice-coil units need.',
+    how:['The Pi switches it with logic-level pins; the board switches the battery current to the coils (inferred wiring).'],
+    specs:[['Module (CAD)','L298N'],['Size','43.5 × 43.5 mm, heatsink up']], refs:['cadfinal']},
+  'io-board': {name:'Servo control board', section:'Electronics', color:'#1d1f6b', src:['photo','cad'],
+    summary:'Servo driver board (CAD "舵机控制板", servo control board) on the base. It generates the PWM for all six servos, so the Pi only sends commands.',
+    how:['The servo leads plug into its header row; it is powered from the servo supply.'],
+    specs:[['Size (CAD)','58 × 43 mm']], refs:['assembly']},
+  'wiring': {name:'Wiring', section:'Electronics', color:'#111111', src:['photo','inf'],
+    summary:'HDMI from the Pi to the screen, battery power to the converter, and a harness up a column to the servos and laser gates.',
+    how:['Routing is schematic in this model.'], specs:[], refs:['assembly']},
+
+  'vcm-motor': {name:'Voice coil unit (30VC001)', section:'Top', color:'#b9b4ab', src:['photo','cad'],
+    summary:'Smooth 30VC001 voice coil linear actuator in a two-part printed shell (CAD "vibratop" + "vibrabottom"), hanging under the top deck at the centre of the hopper ring.',
+    how:['Current through the copper coil in a magnet gap pushes it in or out (F = B·I·L). It is fast, short-stroke and reversible.',
+         'Likely a vibrator that keeps pills from jamming in the hoppers (inferred), driven by the L298N H-bridge.'],
+    specs:[['Label','VOICE COIL MOTOR · TYPE 30VC001 · Smooth'],['Height (CAD)','253–283 mm'],['Drive','H-bridge / PWM']], refs:['photo','cadfinal']},
+};
+const SECTIONS = [
+  ['Hopper station ×6', ['lid','hopper','housing','rotor','baffle','bracket','laser','servo']],
+  ['Pill path', ['funnel','pill-box','rails']],
+  ['Electronics', ['pi','screen','battery','conv','hbridge','io-board','wiring']],
+  ['Frame', ['top-plate','tall-col','mid-plate','short-col','funnel-plate','leg','base-plate']],
+  ['Vibration', ['vcm-motor','center-bracket']],
+];
+const LOW_PICK = new Set(['pill-box']);
+
+/* ---------- renderer / scene ---------- */
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 800);
+const HOME = {pos:new THREE.Vector3(-50, 44, -84), target:new THREE.Vector3(0, 15, 0)};   // facing the screen side (CAD front, -120°)
+camera.position.copy(HOME.pos);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME.target);
+controls.enableDamping = true;
+controls.zoomToCursor = true;
+controls.minDistance = 1.5;
+controls.maxDistance = 220;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x50505c, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2.3);
+key.position.set(30, 70, 38);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, {left:-32, right:32, top:40, bottom:-30, near:1, far:200});
+key.shadow.normalBias = 0.06; key.shadow.bias = -0.0015;
+scene.add(key);
+const fillLight = new THREE.DirectionalLight(0xcfd8ff, 0.9);
+fillLight.position.set(-30, 18, -25);
+scene.add(fillLight);
+const frontLight = new THREE.DirectionalLight(0xffffff, 0.6);
+frontLight.position.set(-30, 10, -52);
+scene.add(frontLight);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), new THREE.ShadowMaterial({opacity:0.16}));
+ground.rotation.x = -Math.PI/2; ground.position.y = -0.01; ground.receiveShadow = true;
+scene.add(ground);
+
+/* ---------- helpers ---------- */
+function mat(color, o = {}) {
+  const op = o.opacity ?? 1;
+  return new THREE.MeshStandardMaterial({color, roughness:o.rough ?? 0.6, metalness:o.metal ?? 0.05,
+    transparent: op < 1, opacity: op, depthWrite: op >= 1, side: o.side ?? THREE.FrontSide, map:o.map ?? null});
+}
+const acrylic = () => mat(0x24262c, {rough:.28, metal:.15});
+const pla = (c = 0x9c9fa3) => mat(c, {rough:.82});
+const steel = () => mat(0xc8c8cc, {metal:.8, rough:.3});
+function mesh(geo, material, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); return m; }
+const V2 = (a, b) => new THREE.Vector2(a, b);
+const V3 = (a, b, c) => new THREE.Vector3(a, b, c);
+const UP = k => V3(0, k, 0);
+const radialV = (a, k) => V3(Math.cos(a)*k, 0, Math.sin(a)*k);
+
+function plateGeo(r, t, holes) {
+  const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI*2, false);
+  for (const h of holes) {
+    const p = new THREE.Path();
+    if (h.pts) { const pts = h.pts.map(([x, z]) => V2(x, -z)); pts.push(pts[0].clone()); p.setFromPoints(pts); }
+    else p.absarc(h.x, -h.z, h.r, 0, Math.PI*2, true);
+    s.holes.push(p);
+  }
+  const g = new THREE.ExtrudeGeometry(s, {depth:t, bevelEnabled:false, curveSegments:56});
+  g.rotateX(-Math.PI/2);
+  return g;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function screwHead(x, y, z, flip = false) {
+  const m = mesh(new THREE.CylinderGeometry(.2, .2, .12, 14), steel(), x, y + (flip ? -.06 : .06), z); return m;
+}
+
+/* ---------- part registry ---------- */
+const entries = [];
+function addPart(id, obj, explode = V3(0, 0, 0), inst = 0) {
+  const e = {id, inst, obj, base:obj.position.clone(), explode, meshes:[], extra:V3(0, 0, 0)};
+  obj.traverse(m => {
+    if (!m.isMesh) return;
+    m.userData.entry = e;
+    if (!m.userData.noShadow) { m.castShadow = true; m.receiveShadow = true; }
+    const mt = m.material; mt.userData.base = {opacity:mt.opacity, transparent:mt.transparent, depthWrite:mt.depthWrite};
+    e.meshes.push(m);
+  });
+  scene.add(obj); entries.push(e); return e;
+}
+
+/* ---------- dimensions (1 unit = 10 mm), from the SolidWorks assembly MAX_v4 (cad/) ----------
+   Same axes as SolidWorks (y up); y = 0 is the underside of the base plate. */
+const R = 13, T = 0.4;
+const Y_BASE = 0, Y_FUN = 13.4, Y_MID = 16.8, Y_TOP = 28.54;
+const COL_R = 12.48, COL_W = 2.0, COL_D = 1.04;
+const RS = 8.5, POCKETS = 7, POCKET_R = 1.9, STEP = Math.PI*2 / POCKETS;
+const BEAM_Y = 18.0, ROTOR_Y = 19.3, BARREL = {y0:19.24, y1:22.34, r:2.71};
+const TALL_ANG = [...Array(6)].map((_, k) => k*Math.PI/3);
+const SHORT_ANG = TALL_ANG.map(a => a + Math.PI/6);
+const STN = [...Array(6)].map((_, i) => {
+  const phi = Math.PI/6 + i*Math.PI/3;
+  const out = V3(Math.cos(phi), 0, Math.sin(phi));
+  const tan = V3(-Math.sin(phi), 0, Math.cos(phi));
+  const c = out.clone().multiplyScalar(RS);
+  // the laser gate sits beside the hopper axis (tangential), so the drop pocket does too
+  const drop = c.clone().addScaledVector(tan, POCKET_R);
+  return {i, phi, out, tan, c, drop, steps:0, count:0, flash:0};
+});
+const loc = (s, lx, lz) => [s.c.x + lx*Math.cos(s.phi) - lz*Math.sin(s.phi), s.c.z + lx*Math.sin(s.phi) + lz*Math.cos(s.phi)];
+const colPair = (a, off = .6) => [-off, off].map(t => [COL_R*Math.cos(a) - t*Math.sin(a), COL_R*Math.sin(a) + t*Math.cos(a)]);
+
+/* ---------- plates ---------- */
+{
+  // top deck: hopper cutouts; 12 screws (2 per tall column)
+  const g = new THREE.Group(); g.position.y = Y_TOP;
+  g.add(mesh(plateGeo(R, T, STN.map(s => ({x:s.c.x, z:s.c.z, r:3.52}))), acrylic()));
+  for (const a of TALL_ANG) for (const [x, z] of colPair(a)) g.add(screwHead(x, T, z));
+  addPart('top-plate', g, UP(14));
+
+  const holes = [];
+  for (const s of STN) {
+    holes.push({x:s.drop.x, z:s.drop.z, r:.6});
+    holes.push({pts:[loc(s,-3.75,-1.05), loc(s,1.75,-1.05), loc(s,1.75,1.05), loc(s,-3.75,1.05)]});
+  }
+  for (const a of TALL_ANG) holes.push({x:10.6*Math.cos(a + .3), z:10.6*Math.sin(a + .3), r:.55});
+  const m = new THREE.Group(); m.position.y = Y_MID;
+  m.add(mesh(plateGeo(R, T, holes), acrylic()));
+  for (const a of TALL_ANG) for (const [x, z] of colPair(a)) m.add(screwHead(x, 0, z, true));
+  for (const a of SHORT_ANG) for (const [x, z] of colPair(a)) m.add(screwHead(x, T, z));
+  addPart('mid-plate', m, UP(0));
+
+  const f = new THREE.Group(); f.position.y = Y_FUN;
+  f.add(mesh(plateGeo(R, T, [{x:0, z:0, r:10.0}]), acrylic()));
+  for (const a of SHORT_ANG) for (const [x, z] of colPair(a)) f.add(screwHead(x, T, z));
+  addPart('funnel-plate', f, UP(-4));
+
+  const b = new THREE.Group(); b.position.y = Y_BASE;
+  b.add(mesh(plateGeo(R, T, []), acrylic()));
+  addPart('base-plate', b, UP(-12));
+}
+
+/* ---------- columns ---------- */
+function column(a, y0, y1, w = COL_W, d = COL_D) {
+  const g = new THREE.Group(); g.position.set(COL_R*Math.cos(a), 0, COL_R*Math.sin(a)); g.rotation.y = -a;
+  g.add(mesh(new THREE.BoxGeometry(d, y1 - y0, w), pla(), 0, (y0 + y1)/2, 0));
+  return g;
+}
+// CAD: tall columns (shaft, 113.4 mm) and legs (shaft3, 130 mm) share angles; short columns (shaft2, 30 mm) sit 30° between
+TALL_ANG.forEach((a, k) => addPart('tall-col', column(a, Y_MID + T, Y_TOP), UP(6).add(radialV(a, 6)), k));
+SHORT_ANG.forEach((a, k) => addPart('short-col', column(a, Y_FUN + T, Y_MID), UP(-2).add(radialV(a, 6)), k));
+// five legs: none at -120°, where the screen sits inside the leg circle
+const LEG_ANG = TALL_ANG.filter((_, k) => k !== 4);
+LEG_ANG.forEach((a, k) => addPart('leg', column(a, Y_BASE + T, Y_FUN), UP(-8).add(radialV(a, 6)), k));
+
+/* ---------- hopper stations ---------- */
+const labelTexFor = n => canvasTex(256, 160, (g, w, h) => {
+  g.fillStyle = '#1b1c1f'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#3d8be0'; g.beginPath(); g.roundRect(18, 18, w - 36, h - 36, 18); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(30, 30, w - 60, h - 60, 12); g.fill();
+  g.fillStyle = '#222'; g.font = '600 64px "Comic Sans MS", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(String(n), w/2, h/2 + 3);
+});
+// hopper (药仓) outline from the CAD mesh: [r, y]
+const HOPPER_PROFILE = [[2.5, 21.64], [2.3, 21.84], [2.5, 22.14], [3.5, 27.74], [3.5, 27.84], [4.1, 28.94], [3.84, 29.14], [3.84, 29.24], [4.1, 29.44]];
+const coneR = y => 2.5 + (y - 22.14) / (27.74 - 22.14) * (3.5 - 2.5);
+const servoLabel = canvasTex(256, 96, (g, w, h) => {
+  g.fillStyle = '#c21fb4'; g.fillRect(0, 0, w, h); g.fillStyle = '#111';
+  g.font = 'italic 700 52px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MG996R', w/2, h/2);
+});
+
+for (const s of STN) {
+  const col = STATION_COLORS[s.i];
+  const radial = k => s.out.clone().multiplyScalar(k);
+  const thetaOut = Math.atan2(s.out.x, s.out.z);
+  const thetaDrop = -s.phi;
+
+  // lid (药仓盖子): Ø82 cap 11 mm thick on the hopper lip, with a 68 × 8.5 × 20 mm fin grip
+  const lid = new THREE.Group(); lid.position.set(s.c.x, 0, s.c.z); lid.rotation.y = s.i * 0.9 + 0.3;
+  lid.add(mesh(new THREE.LatheGeometry([V2(0, 28.94), V2(4.1, 28.94), V2(3.86, 29.14), V2(3.86, 29.24), V2(4.1, 29.44), V2(3.3, 29.74), V2(4.1, 30.04), V2(0, 30.04)], 64), pla()));
+  const fin = new THREE.Shape([V2(-3.4, 0), V2(3.4, 0), V2(3.4, 2.0), V2(-3.4, 2.0)]);
+  const fg = new THREE.ExtrudeGeometry(fin, {depth:.85, bevelEnabled:true, bevelSize:.08, bevelThickness:.08, bevelSegments:2}); fg.translate(0, 0, -.425);
+  lid.add(mesh(fg, pla(), 0, 30.04, 0));
+  addPart('lid', lid, UP(20).add(radial(3)), s.i);
+
+  // hopper: CAD outline, label, fill
+  const hop = new THREE.Group(); hop.position.set(s.c.x, 0, s.c.z);
+  hop.add(mesh(new THREE.LatheGeometry(HOPPER_PROFILE.map(([r, y]) => V2(r, y)), 64), mat(0x232427, {side:THREE.DoubleSide, rough:.7})));
+  const ly0 = 24.0, ly1 = 26.4;
+  hop.add(mesh(new THREE.CylinderGeometry(coneR(ly1) + .03, coneR(ly0) + .03, ly1 - ly0, 24, 1, true, thetaOut - .55, 1.1), mat(0xffffff, {map:labelTexFor(s.i + 1), rough:.8}), 0, (ly0 + ly1)/2, 0));
+  const fill = mesh(new THREE.CircleGeometry(3.3, 48), mat(col, {rough:.9}), 0, 27.2, 0); fill.rotation.x = -Math.PI/2; hop.add(fill);
+  addPart('hopper', hop, UP(14).add(radial(4)), s.i);
+
+  // revolver housing (barrel): Ø54 × 31 mm drum, shown as its three printed rings
+  const hs = new THREE.Group(); hs.position.set(s.c.x, 0, s.c.z);
+  const bh = (BARREL.y1 - BARREL.y0) / 3;
+  for (let k = 0; k < 3; k++) {
+    const y0 = BARREL.y0 + k*bh + .02, y1 = BARREL.y0 + (k + 1)*bh - .02;
+    hs.add(mesh(new THREE.CylinderGeometry(BARREL.r, BARREL.r, y1 - y0, 64, 1, true), pla(0xa3a6aa), 0, (y0 + y1)/2, 0));
+    hs.add(mesh(new THREE.CylinderGeometry(BARREL.r - .2, BARREL.r - .2, y1 - y0, 64, 1, true), mat(0x8d9094, {side:THREE.BackSide, rough:.85}), 0, (y0 + y1)/2, 0));
+  }
+  hs.add(mesh(new THREE.LatheGeometry([V2(2.5, BARREL.y1), V2(BARREL.r, BARREL.y1)], 64), pla(0xa3a6aa)));
+  addPart('housing', hs, UP(9).add(radial(5)), s.i);
+
+  // baffle over the drop pocket, at the top of the revolver
+  const baf = new THREE.Group(); baf.position.set(s.c.x, 0, s.c.z);
+  baf.add(mesh(new THREE.CylinderGeometry(2.45, 2.45, .4, 24, 1, false, thetaDrop - STEP/2, STEP), mat(0x3d3f45), 0, ROTOR_Y + 2.3, 0));
+  addPart('baffle', baf, UP(10.5).add(radial(2.5)), s.i);
+
+  // pill revolver inside the drum: pockets sized for the Ø8 × 21 mm capsule
+  const rs = new THREE.Shape(); rs.absarc(0, 0, 2.45, 0, Math.PI*2, false);
+  for (let k = 0; k < POCKETS; k++) { const a = k*STEP, p = new THREE.Path(); p.absarc(POCKET_R*Math.cos(a), POCKET_R*Math.sin(a), .48, 0, Math.PI*2, true); rs.holes.push(p); }
+  const rg = new THREE.ExtrudeGeometry(rs, {depth:2.1, bevelEnabled:false, curveSegments:40}); rg.rotateX(-Math.PI/2);
+  const rot = new THREE.Group(); rot.position.set(s.c.x, ROTOR_Y, s.c.z);
+  rot.add(mesh(rg, mat(0xcfd2d6, {rough:.5})));
+  rot.add(mesh(new THREE.CylinderGeometry(.62, .62, 2.2, 32), mat(0xb7bbc2), 0, 1.1, 0));
+  for (let k = 0; k < 4; k++) { const a = k/4*Math.PI*2 + .4; rot.add(mesh(new THREE.CylinderGeometry(.07, .07, 2.22, 8), steel(), .38*Math.cos(a), 1.1, .38*Math.sin(a))); }
+  s.psi0 = -(s.phi + Math.PI/2);
+  rot.rotation.y = s.psi0; s.rotor = rot;
+  addPart('rotor', rot, UP(6).add(radial(2.5)), s.i);
+
+  // bracket (Part3): 78 × 55 mm, 20 mm tall, hanging under the revolver; local x = radial, z = tangential
+  const br = new THREE.Group(); br.position.set(s.c.x, 0, s.c.z); br.rotation.y = -s.phi;
+  const bm = () => pla(0xa9acb0);
+  const top = new THREE.Shape([V2(-2.75, -3.5), V2(2.75, -3.5), V2(2.75, 4.3), V2(-2.75, 4.3)]);
+  const hole = new THREE.Path(); hole.absarc(0, 0, 1.1, 0, Math.PI*2, true); top.holes.push(hole);
+  const win = new THREE.Path(); win.setFromPoints([V2(-1.5, 1.05), V2(-1.5, 3.0), V2(1.5, 3.0), V2(1.5, 1.05), V2(-1.5, 1.05)]); top.holes.push(win);
+  const tg = new THREE.ExtrudeGeometry(top, {depth:.3, bevelEnabled:false}); tg.rotateX(Math.PI/2);
+  br.add(mesh(tg, bm(), 0, 19.2, 0));
+  for (const x of [-2.6, 2.6]) br.add(mesh(new THREE.BoxGeometry(.3, 1.7, 7.8), bm(), x, 18.05, .4));
+  br.add(mesh(new THREE.BoxGeometry(5.5, 1.7, .3), bm(), 0, 18.05, -3.35));
+  for (const [x, z] of [[-2.2, -3.0], [2.2, -3.0], [-2.2, 3.8], [2.2, 3.8]]) br.add(screwHead(x, 19.2, z));
+  addPart('bracket', br, UP(3).add(radial(8)), s.i);
+
+  // laser gate (lasersensor): U-shaped slot sensor, 32 × 29 × 10 mm, beam across the drop path
+  const lg = new THREE.Group(); lg.position.set(s.c.x, 0, s.c.z); lg.rotation.y = -s.phi;
+  const gm = () => mat(0x1c5fb8);
+  lg.add(mesh(new THREE.BoxGeometry(2.9, 1.0, 1.2), gm(), 0, BEAM_Y, 3.68));
+  for (const x of [-1.17, 1.17]) lg.add(mesh(new THREE.BoxGeometry(.55, 1.0, 2.0), gm(), x, BEAM_Y, 2.08));
+  const tube = mesh(new THREE.CylinderGeometry(.16, .16, .25, 16), mat(0xc9a43a, {metal:.7, rough:.3}), -.82, BEAM_Y, POCKET_R); tube.rotation.z = Math.PI/2; lg.add(tube);
+  const sensor = mesh(new THREE.CylinderGeometry(.16, .16, .2, 16), mat(0x111111), .84, BEAM_Y, POCKET_R); sensor.rotation.z = Math.PI/2; lg.add(sensor);
+  const beamMat = new THREE.MeshBasicMaterial({color:0xff2a1a, transparent:true, opacity:.75, depthWrite:false});
+  const beam = mesh(new THREE.CylinderGeometry(.035, .035, 1.6, 8), beamMat, 0, BEAM_Y, POCKET_R); beam.rotation.z = Math.PI/2;
+  beam.userData.noPick = true; beam.userData.noShadow = true; lg.add(beam);
+  const led = mesh(new THREE.SphereGeometry(.09, 10, 8), new THREE.MeshBasicMaterial({color:0x330000}), .9, BEAM_Y + .55, 3.68); lg.add(led);
+  s.beam = beam; s.led = led;
+  addPart('laser', lg, UP(3.5).add(radial(10.5)), s.i);
+
+  // servo: 75 mm from the axis (spline offset 10 mm onto the hopper axis), body 14.3–18.6 through the servo deck
+  const sv = new THREE.Group(); sv.position.set(s.c.x, 0, s.c.z); sv.rotation.y = -s.phi;
+  sv.add(mesh(new THREE.BoxGeometry(4.07, 3.69, 1.97), mat(0x202226, {rough:.55}), -1.0, 14.3 + 3.69/2, 0));
+  sv.add(mesh(new THREE.BoxGeometry(5.35, .25, 1.97), mat(0x26282d, {rough:.55}), -1.0, 17.1, 0));
+  sv.add(mesh(new THREE.CylinderGeometry(.68, .68, .2, 28), mat(0x2b2d33), 0, 18.09, 0));
+  for (const side of [1, -1]) { const lab = mesh(new THREE.PlaneGeometry(2.4, .9), mat(0xffffff, {map:servoLabel}), -1.0, 15.9, side*.99); if (side < 0) lab.rotation.y = Math.PI; sv.add(lab); }
+  // servomount: Ø20 × 8 mm coupler from the spline up into the revolver
+  const horn = new THREE.Group();
+  horn.add(mesh(new THREE.CylinderGeometry(.28, .28, .3, 16), mat(0xc9a43a, {metal:.7, rough:.3}), 0, 18.34, 0));
+  horn.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, .8, 32), mat(0xf2f2f2), 0, 18.84, 0));
+  horn.add(mesh(new THREE.BoxGeometry(1.6, .12, .3), mat(0xd8d8d8), 0, 19.3, 0));
+  sv.add(horn); s.horn = horn;
+  addPart('servo', sv, UP(-1).add(radial(7)), s.i);
+}
+
+// CAD placement: SolidWorks world = p·R + t (mm, base underside at -168) → this scene (cm, base underside at 0)
+function cadPlace(obj, R, t) {
+  const m = new THREE.Matrix4().set(R[0], R[3], R[6], t[0]/10, R[1], R[4], R[7], (t[1] + 168)/10, R[2], R[5], R[8], t[2]/10, 0, 0, 0, 1);
+  m.decompose(obj.position, obj.quaternion, obj.scale);
+  return obj;
+}
+
+/* ---------- voice-coil units (Assem2: vibratop + vibrabottom shells round a 30VC001) ---------- */
+// CAD places two: one hanging under the top deck at the centre, one standing on the servo deck at the centre
+function vcmUnit(y0, mover) {
+  const g = new THREE.Group(); g.position.set(0, y0, -.18);
+  const shell = (r, len, z0, m) => { const c = mesh(new THREE.CylinderGeometry(r, r, len, 56), m, 0, 1.5, z0 + len/2); c.rotation.x = Math.PI/2; return c; };
+  const pm = () => mat(0xa7a9ac, {rough:.88});
+  g.add(shell(1.5, 1.6, -1.82, pm()));
+  g.add(shell(1.4, 1.95, -.2, mat(0xb9b4ab, {metal:.75, rough:.38})));
+  if (mover) {
+    mover.add(shell(1.28, .36, 1.0, mat(0xb8693c, {metal:.65, rough:.3})));
+    mover.add(shell(1.38, .42, 1.36, mat(0xcacaca, {metal:.7, rough:.35})));
+    g.add(mover);
+  }
+  return g;
+}
+const vcmMover = new THREE.Group();
+{
+  const g = vcmUnit(25.29, vcmMover);
+  g.add(mesh(new THREE.BoxGeometry(3.4, .3, 3.9), mat(0xa7a9ac, {rough:.88}), 0, 3.1, 0));
+  addPart('vcm-motor', g, UP(26));
+}
+{
+  const g = vcmUnit(17.45, null);
+  g.add(mesh(new THREE.BoxGeometry(3.4, .25, 3.9), mat(0xa7a9ac, {rough:.88}), 0, -.12, 0));
+  addPart('center-bracket', g, UP(3));
+}
+
+/* ---------- slanted funnel (2_1): Ø220 rim at the funnel deck, curving to a Ø20 spout over the box ---------- */
+// rings measured from the CAD mesh: [x, y, z, r] from rim to spout
+const FUN_RINGS = [[0, 13.35, 0, 11.0], [3.16, 9.80, -2.21, 5.57], [6.04, 7.78, -3.53, 3.0], [8.23, 5.75, -4.75, 1.0]];
+const FUN = {y1:5.75, end:V3(8.23, 5.75, -4.75)};
+function funAt(t) {
+  const u = Math.min(Math.max(t, 0), 1) * (FUN_RINGS.length - 1), k = Math.min(Math.floor(u), FUN_RINGS.length - 2), f = u - k;
+  const a = FUN_RINGS[k], b = FUN_RINGS[k + 1], L = i => a[i] + (b[i] - a[i])*f;
+  return [V3(L(0), L(1), L(2)), L(3)];
+}
+const funC = t => funAt(t)[0];
+const funR = t => funAt(t)[1];
+{
+  const NS = 72, NT = 36, pos = [], idx = [];
+  for (let i = 0; i <= NT; i++) {
+    const t = i/NT, c = funC(t), r = funR(t);
+    for (let j = 0; j <= NS; j++) { const a = j/NS*Math.PI*2; pos.push(c.x + r*Math.cos(a), c.y, c.z + r*Math.sin(a)); }
+  }
+  for (let i = 0; i < NT; i++) for (let j = 0; j < NS; j++) {
+    const a = i*(NS + 1) + j, b = a + NS + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = new THREE.Group();
+  g.add(mesh(geo, mat(0xd9dadc, {side:THREE.DoubleSide, rough:.55})));
+  g.add(mesh(new THREE.LatheGeometry([V2(10.0, Y_FUN - .01), V2(11.0, Y_FUN - .01), V2(11.0, Y_FUN - .35), V2(10.0, Y_FUN - .35), V2(10.0, Y_FUN - .01)], 72), pla(0xd0d1d3)));
+  addPart('funnel', g, UP(-8));
+}
+
+/* ---------- pill box on magnetized rails ---------- */
+// CAD: magnetrails 60 × 48 plate on the base, depositbox2 slider on it, depositbox 48 × 40 × 40 (+9 mm handle) on top,
+// centred 100 mm out at -30°, sliding out radially
+const BOX = {c:V3(8.66, 1.44, -5.0), yaw:Math.PI/6, len:4.8, wid:4.0, h:4.0, slide:6.5};
+const BOX_DIR = V3(Math.cos(BOX.yaw), 0, -Math.sin(BOX.yaw));
+const RAIL_Y = Y_BASE + T;
+{
+  const g = new THREE.Group(); g.position.set(BOX.c.x, 0, BOX.c.z); g.rotation.y = BOX.yaw;
+  g.add(mesh(new THREE.BoxGeometry(4.8, .1, 6.0), pla(), 0, RAIL_Y + .05, 0));
+  for (const z of [-2.15, 2.15]) {
+    g.add(mesh(new THREE.BoxGeometry(4.8, .41, .35), pla(), 0, RAIL_Y + .1 + .205, z));
+    g.add(mesh(new THREE.CylinderGeometry(.28, .28, .1, 20), mat(0x55585f, {metal:.8, rough:.3}), -1.9, RAIL_Y + .56, z - .45));
+  }
+  g.add(mesh(new THREE.BoxGeometry(.35, .41, 4.0), pla(), -2.4 - .17, RAIL_Y + .1 + .205, 0));
+  addPart('rails', g, UP(-14));
+}
+const boxGroup = new THREE.Group();
+{
+  boxGroup.position.copy(BOX.c); boxGroup.rotation.y = BOX.yaw;
+  const bm = () => mat(0xf4f4f4, {opacity:.55, rough:.35, side:THREE.DoubleSide});
+  const {len, wid, h} = BOX, t = .14;
+  boxGroup.add(mesh(new THREE.BoxGeometry(len, .53, wid), pla(0xb8babd), 0, -.265, 0));
+  boxGroup.add(mesh(new THREE.BoxGeometry(len, t, wid), bm(), 0, t/2, 0));
+  boxGroup.add(mesh(new THREE.BoxGeometry(len, h, t), bm(), 0, h/2, wid/2 - t/2));
+  boxGroup.add(mesh(new THREE.BoxGeometry(len, h, t), bm(), 0, h/2, -wid/2 + t/2));
+  boxGroup.add(mesh(new THREE.BoxGeometry(t, h, wid), bm(), len/2 - t/2, h/2, 0));
+  boxGroup.add(mesh(new THREE.BoxGeometry(t, h, wid), bm(), -len/2 + t/2, h/2, 0));
+  boxGroup.add(mesh(new THREE.BoxGeometry(.9, .6, 2.0), pla(0xe0702a), len/2 + .45, h - .6, 0));
+  for (const z of [-1.7, 1.7]) boxGroup.add(mesh(new THREE.CylinderGeometry(.26, .26, .08, 20), mat(0x55585f, {metal:.8, rough:.3}), -len/2 + .4, -.55, z));
+}
+addPart('pill-box', boxGroup, UP(-14));
+
+/* ---------- electronics on base (CAD transforms) ---------- */
+const EB = Y_BASE + T;
+// battery shell (power_shell): 76 × 93 × 26 mm
+{
+  const g = new THREE.Group(); g.position.set(5.365, EB, 2.5); g.rotation.y = Math.PI/6;
+  g.add(mesh(new THREE.BoxGeometry(7.6, 2.6, 9.3), mat(0x3b3e46, {rough:.7}), 0, 1.3, 0));
+  g.add(mesh(new THREE.PlaneGeometry(4.2, 1.2), mat(0xffffff, {map:canvasTex(256, 72, (c, w, h) => { c.fillStyle = '#3b3e46'; c.fillRect(0, 0, w, h); c.fillStyle = '#e6e6e6'; c.font = '700 34px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BATTERY', w/2, h/2); })}), 0, 2.61, 0));
+  g.children[1].rotation.x = -Math.PI/2;
+  for (const [x, c] of [[2.9, 0xc62828], [3.4, 0x111111]]) g.add(mesh(new THREE.CylinderGeometry(.18, .18, .3, 12), mat(c), x, 2.75, 3.9));
+  addPart('battery', g, UP(-12));
+}
+// Raspberry Pi 5 (+ active cooler): board frame matches the CAD part frame
+{
+  const g = cadPlace(new THREE.Group(), [0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5], [-10.87, -159.72, 80.18]);
+  g.add(mesh(new THREE.BoxGeometry(8.5, .16, 5.6), mat(0x2e7d32, {rough:.5}), 0, 0, 0));
+  for (const [x, z] of [[-3.8, -2.4], [-3.8, 2.4], [2.0, -2.4], [2.0, 2.4]]) g.add(mesh(new THREE.CylinderGeometry(.18, .18, .4, 10), mat(0xc9a43a, {metal:.6}), x, -.2, z));
+  g.add(mesh(new THREE.BoxGeometry(2.1, 1.6, 1.3), steel(), 3.4, .88, -1.9));
+  g.add(mesh(new THREE.BoxGeometry(1.7, 1.5, 1.3), steel(), 3.6, .83, .1));
+  g.add(mesh(new THREE.BoxGeometry(1.7, 1.5, 1.3), steel(), 3.6, .83, 1.9));
+  g.add(mesh(new THREE.BoxGeometry(5.0, .25, .5), mat(0x111111), -.6, .2, -2.5));
+  g.add(mesh(new THREE.BoxGeometry(3.4, .9, 3.4), mat(0x1b1b1d), -1.4, .55, .3));
+  g.add(mesh(new THREE.CylinderGeometry(1.4, 1.4, .1, 32), mat(0x2a2a2d), -1.4, 1.02, .3));
+  g.add(mesh(new THREE.CylinderGeometry(.5, .5, .12, 20), mat(0x3a3a3d), -1.4, 1.05, .3));
+  addPart('pi', g, UP(-12).add(V3(-3, 0, 3)));
+}
+// LM2596 buck converter (66 × 36 mm)
+{
+  const g = cadPlace(new THREE.Group(), [0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5], [-32.33, -156.64, -5.0]);
+  const w = 6.6, d = 3.6;
+  g.add(mesh(new THREE.BoxGeometry(w, .16, d), mat(0x1f4fb5, {rough:.45})));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(.14, .14, .45, 8), mat(0xc9a43a, {metal:.6}), sx*(w/2 - .3), -.28, sz*(d/2 - .3)));
+  g.add(mesh(new THREE.CylinderGeometry(.45, .45, .9, 20), mat(0x222222), -w/2 + 1.2, .53, .3));
+  g.add(mesh(new THREE.BoxGeometry(1.1, .7, 1.1), mat(0x333333), 0, .43, -.2));
+  for (const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(.9, .6, .7), mat(0x1e88e5), sx*(w/2 - .55), .38, d/2 - .5));
+  g.add(mesh(new THREE.BoxGeometry(.95, .9, .5), mat(0x2f6fdf), 1.6, .53, -1.2));
+  g.add(mesh(new THREE.BoxGeometry(2.2, .3, 1.0), mat(0x111111), 1.4, .23, .9));
+  const disp = mesh(new THREE.PlaneGeometry(2.0, .8), new THREE.MeshBasicMaterial({map:canvasTex(256, 96, (x, w2, h) => { x.fillStyle = '#160404'; x.fillRect(0, 0, w2, h); x.fillStyle = '#ff3b30'; x.font = '700 72px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('6.0', w2/2, h/2 + 4); })}), 1.4, .39, .9);
+  disp.rotation.x = -Math.PI/2; disp.userData.noShadow = true; g.add(disp);
+  addPart('conv', g, UP(-12).add(V3(-3, 0, 0)), 0);
+}
+// L298N H-bridge (43.5 mm square, heatsink up): drives the voice-coil units
+{
+  const g = cadPlace(new THREE.Group(), [0.855, 0, -0.5187, 0, 1, 0, 0.5187, 0, 0.855], [20.35, -158.52, -49.96]);
+  g.add(mesh(new THREE.BoxGeometry(4.35, .16, 4.35), mat(0xc62828, {rough:.5})));
+  g.add(mesh(new THREE.BoxGeometry(2.3, 2.4, .5), mat(0x222326, {metal:.6, rough:.4}), 0, 1.28, -1.2));
+  for (let k = -3; k <= 3; k++) g.add(mesh(new THREE.BoxGeometry(.08, 1.6, .9), mat(0x2b2c30, {metal:.6, rough:.4}), k*.33, 1.66, -.55));
+  for (const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(1.0, .7, .8), mat(0x1e88e5), sx*1.55, .43, 1.6));
+  g.add(mesh(new THREE.CylinderGeometry(.4, .4, .9, 20), mat(0x222222), 1.4, .53, .4));
+  addPart('hbridge', g, UP(-12).add(V3(3, 0, -2)));
+}
+// servo control board (舵机控制板, 58 × 43 mm): fans the PWM out to the six servos
+{
+  const g = cadPlace(new THREE.Group(), [-0.5, 0, -0.866, 0, -1, 0, -0.866, 0, 0.5], [-73.93, -157.64, 25.94]);
+  g.rotateX(Math.PI); g.position.y += .1;   // CAD part is modelled upside down; show components on top
+  g.add(mesh(new THREE.BoxGeometry(5.8, .16, 4.3), mat(0x1d1f6b, {rough:.5})));
+  for (let k = 0; k < 6; k++) g.add(mesh(new THREE.BoxGeometry(.75, .85, .25), mat(0x111111), -2.0 + k*.8, .5, 1.75));
+  g.add(mesh(new THREE.BoxGeometry(1.4, .3, 1.4), mat(0x111111), -.6, .23, -.4));
+  g.add(mesh(new THREE.BoxGeometry(1.0, .7, .8), mat(0x1e88e5), 2.1, .43, -1.4));
+  addPart('io-board', g, UP(-12).add(V3(-3, 0, 1)));
+}
+// screen: 7" 1024×600 capacitive LCD in its printed mount, placed with the LCD's CAD transform (tilted 5° back)
+const screenCanvas = document.createElement('canvas'); screenCanvas.width = 1024; screenCanvas.height = 600;
+const screenTex = new THREE.CanvasTexture(screenCanvas); screenTex.colorSpace = THREE.SRGBColorSpace;
+function drawScreen() {
+  const g = screenCanvas.getContext('2d'), W = 1024, H = 600;
+  g.fillStyle = '#0f1724'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e8eefc'; g.font = '700 46px system-ui,sans-serif'; g.textBaseline = 'top'; g.fillText('Pill Dispenser', 40, 30);
+  const total = STN.reduce((a, s) => a + s.count, 0);
+  g.font = '500 30px system-ui,sans-serif'; g.fillStyle = '#9fb0cc'; g.textAlign = 'right';
+  g.fillText(boxOut > 0.02 ? 'Box removed: dispensing paused' : `Dispensed: ${total}`, W - 40, 40); g.textAlign = 'left';
+  STN.forEach((s, i) => {
+    const x = 40 + (i % 3)*322, y = 130 + Math.floor(i/3)*215, w = 300, h = 190;
+    g.fillStyle = '#1b2638'; g.beginPath(); g.roundRect(x, y, w, h, 18); g.fill();
+    g.fillStyle = '#' + STATION_COLORS[i].toString(16).padStart(6, '0'); g.beginPath(); g.roundRect(x, y, 14, h, [18, 0, 0, 18]); g.fill();
+    g.fillStyle = '#9fb0cc'; g.font = '600 28px system-ui,sans-serif'; g.fillText(`Hopper ${i + 1}`, x + 34, y + 22);
+    g.fillStyle = s.flash > 0 ? '#ffd166' : '#ffffff'; g.font = '800 92px system-ui,sans-serif'; g.fillText(String(s.count), x + 34, y + 68);
+    const cw = g.measureText(String(s.count)).width;
+    g.fillStyle = '#6f82a3'; g.font = '500 26px system-ui,sans-serif'; g.fillText('pills', x + 46 + cw, y + 128);
+  });
+  screenTex.needsUpdate = true;
+}
+{
+  const g = cadPlace(new THREE.Group(), [-0.866, 0, 0.5, 0.0436, 0.9962, 0.0755, -0.4981, 0.0872, -0.8627], [-49.56, -96.86, -85.74]);
+  const wood = () => mat(0xc9a46c, {rough:.8});
+  const fw = 16.7, fh = 12.7, ft = .4, b = 1.2, cy = -.1, fz = -.9;
+  g.add(mesh(new THREE.BoxGeometry(fw, b, ft), wood(), 0, cy + fh/2 - b/2, fz));
+  g.add(mesh(new THREE.BoxGeometry(fw, b, ft), wood(), 0, cy - fh/2 + b/2, fz));
+  g.add(mesh(new THREE.BoxGeometry(b, fh - 2*b, ft), wood(), -fw/2 + b/2, cy, fz));
+  g.add(mesh(new THREE.BoxGeometry(b, fh - 2*b, ft), wood(), fw/2 - b/2, cy, fz));
+  g.add(mesh(new THREE.BoxGeometry(16.6, 12.43, 1.48), mat(0x0b0c0e, {rough:.2, metal:.3}), .05, -.25, -.07));
+  const scr = mesh(new THREE.PlaneGeometry(15.4, 9.0), new THREE.MeshBasicMaterial({map:screenTex}), .05, .3, .68); scr.userData.noShadow = true; g.add(scr);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const sc = mesh(new THREE.CylinderGeometry(.16, .16, .1, 12), steel(), sx*(fw/2 - .5), cy + sy*(fh/2 - .5), fz + .25); sc.rotation.x = Math.PI/2; g.add(sc); }
+  g.add(mesh(new THREE.BoxGeometry(6.0, 1.0, 3.0), wood(), 0, -6.0, -2.2));
+  addPart('screen', g, UP(-12).add(V3(-4, 0, -7)));
+}
+// wiring (schematic)
+{
+  const g = new THREE.Group();
+  const tube = (pts, r, c) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), 64, r, 8), mat(c, {rough:.6}));
+  g.add(tube([[-2.4, EB + 1.0, 6.4], [-4.0, 2.4, 1.0], [-5.0, 4.0, -5.0], [-5.6, 5.6, -7.6]], .18, 0x151515));
+  g.add(tube([[3.4, EB + 2.6, 0.4], [1.0, EB + 1.8, -.2], [-1.2, EB + 1.0, -.6]], .09, 0xc62828));
+  g.add(tube([[3.0, EB + 2.6, 1.2], [.6, EB + 1.6, .8], [-1.4, EB + 1.0, .4]], .09, 0x111111));
+  g.add(tube([[-6.2, EB + 1.6, 4.4], [-10.0, EB + 1.6, 3.0], [-11.3, 7, 2.2], [-11.3, Y_FUN - .5, 2.2], [-10.9, Y_FUN + 1.5, 2.0], [-9.6, Y_MID - .4, 1.8]], .14, 0x151515));
+  addPart('wiring', g, UP(-12));
+}
+
+/* ---------- pills ---------- */
+const pills = [];
+const pillGeo = new THREE.CapsuleGeometry(.4, 1.3, 4, 12);   // CAD capsule: Ø8 × 21 mm
+const pGroup = new THREE.Group(); scene.add(pGroup);
+let restCount = 0;
+function funnelT(x, z) {
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 24; k++) { const t = (lo + hi)/2; (Math.hypot(x - funC(t).x, z - funC(t).z) - funR(t) < 0) ? lo = t : hi = t; }
+  return (lo + hi)/2;
+}
+function spawnPill(s) {
+  const m = new THREE.Mesh(pillGeo, new THREE.MeshStandardMaterial({color:STATION_COLORS[s.i], roughness:.5}));
+  m.castShadow = true;
+  m.position.set(s.drop.x, ROTOR_Y + .3, s.drop.z); m.rotation.set(Math.random()*3, Math.random()*3, 0);
+  pGroup.add(m);
+  pills.push({m, s, vy:0, phase:'fall', counted:false, t0:funnelT(s.drop.x, s.drop.z)});
+}
+function settle(p) {
+  pGroup.remove(p.m);
+  const n = restCount++, layer = Math.floor(n / 6);
+  p.m.position.set((Math.random() - .5)*(BOX.len - .9), .45 + layer*.8 + Math.random()*.05, (Math.random() - .5)*(BOX.wid - .9));
+  p.m.rotation.set(Math.PI/2, Math.random()*6, 0);
+  boxGroup.add(p.m);
+}
+function stepPills(dt) {
+  for (let i = pills.length - 1; i >= 0; i--) {
+    const p = pills[i], pos = p.m.position;
+    if (p.phase === 'fall') {
+      p.vy -= 30*dt; pos.y += p.vy*dt; p.m.rotation.x += dt*4;
+      if (!p.counted && pos.y < BEAM_Y) { p.counted = true; p.s.count++; p.s.flash = .18; drawScreen(); }
+      if (pos.y < funC(p.t0).y + .25) { p.phase = 'slide'; p.t = p.t0; p.ang = Math.atan2(pos.z - funC(p.t0).z, pos.x - funC(p.t0).x); p.v = 0.4; }
+    } else if (p.phase === 'slide') {
+      p.v = Math.min(p.v + dt*1.6, 1.4); p.t = Math.min(1, p.t + p.v*dt);
+      const c = funC(p.t), r = funR(p.t) - .2;
+      pos.set(c.x + r*Math.cos(p.ang), c.y + .2, c.z + r*Math.sin(p.ang)); p.m.rotation.z += dt*6;
+      if (p.t >= 1) { p.phase = 'drop'; p.vy = -3; pos.set(FUN.end.x + (Math.random() - .5)*.4, FUN.y1, FUN.end.z + (Math.random() - .5)*.4); }
+    } else if (p.phase === 'drop') {
+      p.vy -= 30*dt; pos.y += p.vy*dt;
+      if (pos.y < BOX.c.y + .6) { settle(p); pills.splice(i, 1); }
+    }
+  }
+}
+
+/* ---------- layout / resize ---------- */
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+
+/* ---------- state ---------- */
+let sel = null, hover = null;
+let explodeK = 0, xray = false, iso = false, animOn = false;
+let boxOut = 0, boxTarget = 0;
+const isSel = e => sel && e.id === sel.id && (sel.inst == null || sel.inst === e.inst);
+
+function applyLook() {
+  const reveal = sel ? (PARTS[sel.id].reveal || []) : [];
+  for (const e of entries) {
+    const on = isSel(e), hov = hover === e && !on;
+    e.obj.visible = !(iso && sel && !on);
+    const rv = reveal.includes(e.id) && (sel.inst == null || e.inst === sel.inst);
+    for (const m of e.meshes) {
+      if (m.userData.noPick) continue;
+      const mt = m.material, b = mt.userData.base;
+      if (mt.emissive) { mt.emissive.setHex(on ? 0xe0702a : hov ? 0x6a86d8 : 0x000000); mt.emissiveIntensity = on ? .45 : hov ? .35 : 0; }
+      const fade = rv || (xray && sel && !on);
+      const op = fade ? Math.min(b.opacity, rv ? .16 : .08) : (xray && !sel ? Math.min(b.opacity, .4) : b.opacity);
+      mt.opacity = op; mt.transparent = op < 1 || b.transparent; mt.depthWrite = op >= 1 && b.depthWrite;
+    }
+  }
+  pGroup.visible = explodeK < .01;
+}
+function placeAll() {
+  for (const e of entries) e.obj.position.copy(e.base).addScaledVector(e.explode, explodeK);
+  boxGroup.position.addScaledVector(BOX_DIR, boxOut * BOX.slide);
+}
+function applyExplode() { placeAll(); applyLook(); }
+
+/* ---------- camera ---------- */
+let camAnim = null;
+function frameBox(box, dur = 650) {
+  if (box.isEmpty()) return;
+  const center = box.getCenter(V3()), size = box.getSize(V3()).length();
+  const dist = Math.max(size*1.25, 4) / Math.tan(camera.fov*Math.PI/360) * .55;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camAnim = {t0:performance.now(), dur, fromP:camera.position.clone(), fromT:controls.target.clone(), toP:center.clone().addScaledVector(dir, dist), toT:center};
+}
+function selBox() {
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  for (const e of entries) if (isSel(e) && e.obj.visible) box.expandByObject(e.obj);
+  return box;
+}
+function zoomBy(f) {
+  const off = camera.position.clone().sub(controls.target).multiplyScalar(f);
+  const len = THREE.MathUtils.clamp(off.length(), controls.minDistance, controls.maxDistance);
+  camAnim = {t0:performance.now(), dur:250, fromP:camera.position.clone(), fromT:controls.target.clone(), toP:controls.target.clone().add(off.setLength(len)), toT:controls.target.clone()};
+}
+function goHome() {
+  camAnim = {t0:performance.now(), dur:650, fromP:camera.position.clone(), fromT:controls.target.clone(), toP:HOME.pos.clone(), toT:HOME.target.clone()};
+}
+
+/* ---------- info panel ---------- */
+function select(id, inst = null, focus = true) {
+  sel = id ? {id, inst} : null;
+  applyLook(); renderList(); renderInfo();
+  if (sel && focus) frameBox(selBox());
+}
+const BADGE = {photo:['photo','Seen in build photos'], user:['user','From builder\'s notes'], cad:['cad','In CAD'], inf:['inf','Partly inferred']};
+const badges = src => `<div class="badges">${src.map(k => `<span class="b ${BADGE[k][0]}">${BADGE[k][1]}</span>`).join('')}</div>`;
+const thumbs = keys => `<div class="thumbs">${keys.map(k => `<img src="${REFS[k].src}" alt="${REFS[k].cap}" title="${REFS[k].cap}" data-ref="${k}">`).join('')}</div>`;
+function renderInfo() {
+  const el = $('#info');
+  if (!sel) {
+    el.innerHTML = `
+      <h2>How the dispenser works</h2>
+      <div class="sub">Six pill hoppers, one counted pill at a time, and everything ends up in a single removable box. Click any part to learn about it.</div>
+      ${badges(['photo','user','cad'])}
+      <h3>Path of one pill</h3>
+      <ol class="flow">
+        <li><span>Pills wait in a numbered <button class="lnk" data-go="hopper">hopper</button> under its <button class="lnk" data-go="lid">lid</button>.</span></li>
+        <li><span>One pill drops into a pocket of the <button class="lnk" data-go="rotor">pill revolver</button>.</span></li>
+        <li><span>The <button class="lnk" data-go="servo">servo</button> directly underneath turns the revolver one pocket. The <button class="lnk" data-go="baffle">baffle</button> holds the other pills back.</span></li>
+        <li><span>The pill falls through the <button class="lnk" data-go="bracket">bracket's cutout</button> and breaks the <button class="lnk" data-go="laser">laser gate</button>. The <button class="lnk" data-go="pi">Raspberry Pi</button> counts it.</span></li>
+        <li><span>It drops through the <button class="lnk" data-go="mid-plate">servo deck</button> into the <button class="lnk" data-go="funnel">slanted funnel</button>, which sends it to one side…</span></li>
+        <li><span>…and into the <button class="lnk" data-go="pill-box">pill box</button>, held on <button class="lnk" data-go="rails">magnetized rails</button>. Slide it out to collect the pills.</span></li>
+      </ol>
+      <div class="callout">Press <b>▶ Dispense</b> to watch pills move through the machine. The <button class="lnk" data-go="screen">screen</button> keeps a live count for each hopper. <b>Pull out box</b> slides the box out on its rails. <b>Explode</b> pulls the tiers apart.</div>
+      <h3>Power</h3>
+      <p>A <button class="lnk" data-go="battery">battery pack</button> on the base feeds an <button class="lnk" data-go="conv">LM2596 buck converter</button>. A <button class="lnk" data-go="io-board">servo control board</button> drives the six servos, and an <button class="lnk" data-go="hbridge">L298N H-bridge</button> drives the two <button class="lnk" data-go="vcm-motor">voice-coil units</button>.</p>
+      <h3>Frame</h3>
+      <p>Four black acrylic decks. Six <button class="lnk" data-go="tall-col">tall columns</button> (2 screws each, 12 holes) hold up the hopper tier. Six <button class="lnk" data-go="short-col">short columns</button> sit 30° off, between them, and five <button class="lnk" data-go="leg">lower columns</button>, in line with the tall ones (one gap for the screen), stand on the base.</p>
+      <div class="callout">Every part is sized and placed from the SolidWorks assembly <b>MAX_v4</b>: Ø260 mm decks at 0, 134, 168 and 285 mm, six stations on an 85 mm circle, about 320 mm tall overall. A few details the CAD leaves out (pocket count, magnets, lids on five hoppers, wiring) are marked as inferred.</div>
+      <h3>Reference images</h3>${thumbs(['front','angle','assembly','cadfinal'])}`;
+  } else {
+    const P = PARTS[sel.id];
+    let inst = '';
+    if (P.multi) inst = sel.inst == null ? `All ${P.multi} highlighted` : (P.instNames ? `${P.instNames[sel.inst]} (#${sel.inst + 1} of ${P.multi})` : `#${sel.inst + 1} of ${P.multi}`);
+    el.innerHTML = `
+      <div class="sub">${P.section}${inst ? ' · ' + inst : ''}</div>
+      <h2>${P.name}</h2>
+      ${badges(P.src)}
+      <p>${P.summary}</p>
+      ${P.how.length ? `<h3>Details</h3><ul>${P.how.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      ${P.specs.length ? `<h3>Specs</h3><table class="specs">${P.specs.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : ''}
+      <h3>See it in the references</h3>${thumbs(P.refs)}
+      <p style="margin-top:14px"><button class="lnk" data-go="">← Back to overview</button></p>`;
+  }
+}
+function renderList() {
+  $('#parts').innerHTML = SECTIONS.map(([title, ids]) => `<div class="sec">${title}</div>` + ids.map(id => {
+    const P = PARTS[id];
+    return `<button class="pbtn ${sel && sel.id === id ? 'on' : ''}" data-go="${id}"><span class="sw" style="background:${P.color}"></span>${P.name.replace(/ \(.*\)$/, '')}${P.multi ? `<span class="n">×${P.multi}</span>` : ''}</button>`;
+  }).join('')).join('') +
+  `<div class="sec">References</div><div class="refs">${Object.entries(REFS).map(([k, r]) => `<figure data-ref="${k}"><img src="${r.src}" alt="${r.cap}"><figcaption>${r.cap.split(':')[0]}</figcaption></figure>`).join('')}</div>`;
+}
+document.addEventListener('click', ev => {
+  const go = ev.target.closest('[data-go]');
+  if (go) { const id = go.dataset.go; if (!id) { select(null); goHome(); } else select(id, null); return; }
+  const r = ev.target.closest('[data-ref]');
+  if (r) openModal(r.dataset.ref);
+});
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(cx, cy) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  ndc.set((cx - rect.left)/rect.width*2 - 1, -(cy - rect.top)/rect.height*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const pickables = [];
+  for (const e of entries) if (e.obj.visible) for (const m of e.meshes) if (!m.userData.noPick && (m.material.opacity > .2 || LOW_PICK.has(e.id))) pickables.push(m);
+  const hits = ray.intersectObjects(pickables, false);
+  if (!hits.length) return null;
+  const firm = hits.find(h => !LOW_PICK.has(h.object.userData.entry.id));
+  if (firm && firm.distance < hits[0].distance + 1.5) return firm.object.userData.entry;
+  return hits[0].object.userData.entry;
+}
+const tip = $('#tip');
+let downAt = null, lastMove = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const hit = pick(e.clientX, e.clientY);
+  if (hit) select(hit.id, hit.inst, false); else select(null);
+});
+renderer.domElement.addEventListener('dblclick', e => { const hit = pick(e.clientX, e.clientY); if (hit) select(hit.id, hit.inst, true); });
+renderer.domElement.addEventListener('pointermove', e => { lastMove = e; });
+renderer.domElement.addEventListener('pointerleave', () => { lastMove = null; hover = null; tip.style.display = 'none'; applyLook(); });
+function updateHover() {
+  if (!lastMove) return;
+  const e = lastMove; lastMove = null;
+  const h = pick(e.clientX, e.clientY);
+  if (h !== hover) { hover = h; applyLook(); }
+  const rect = view.getBoundingClientRect();
+  if (h) {
+    const P = PARTS[h.id];
+    tip.textContent = P.name + (P.multi ? (P.instNames ? ` · ${P.instNames[h.inst]}` : `  #${h.inst + 1}`) : '');
+    tip.style.left = (e.clientX - rect.left) + 'px'; tip.style.top = (e.clientY - rect.top) + 'px'; tip.style.display = 'block';
+    renderer.domElement.style.cursor = 'pointer';
+  } else { tip.style.display = 'none'; renderer.domElement.style.cursor = ''; }
+}
+
+/* ---------- toolbar ---------- */
+$('#zin').onclick = () => zoomBy(.7);
+$('#zout').onclick = () => zoomBy(1.4);
+$('#home').onclick = goHome;
+const toggle = (btn, fn) => btn.onclick = () => { const v = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', v); fn(v); };
+toggle($('#anim'), v => { animOn = v; $('#anim').textContent = v ? '❚❚ Pause' : '▶ Dispense'; });
+toggle($('#box'), v => { boxTarget = v ? 1 : 0; $('#box').textContent = v ? 'Dock box' : 'Pull out box'; });
+toggle($('#xray'), v => { xray = v; applyLook(); });
+toggle($('#iso'), v => { iso = v; applyLook(); if (v && sel) frameBox(selBox()); });
+$('#explode').oninput = e => { explodeK = +e.target.value; applyExplode(); };
+$('#theme').onclick = () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('dre-theme', r.dataset.theme); } catch {}
+};
+try { const t = localStorage.getItem('dre-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+addEventListener('keydown', e => {
+  if ($('#modal').classList.contains('open')) { if (e.key === 'Escape') closeModal(); return; }
+  if (e.key === 'Escape') select(null);
+  if (e.key === '+' || e.key === '=') zoomBy(.7);
+  if (e.key === '-') zoomBy(1.4);
+  if (e.key === 'f' && sel) frameBox(selBox());
+});
+
+/* ---------- photo viewer ---------- */
+const modal = $('#modal'), mimg = $('#mimg'), mwrap = $('#mwrap');
+let mz = {s:1, x:0, y:0}, drag = null;
+const mApply = () => { mimg.style.transform = `translate(${mz.x}px,${mz.y}px) scale(${mz.s})`; };
+function mFit() {
+  const W = mwrap.clientWidth, H = mwrap.clientHeight - 60, iw = mimg.naturalWidth, ih = mimg.naturalHeight;
+  const s = Math.min(W/iw, H/ih)*.95; mz = {s, x:(W - iw*s)/2, y:(H - ih*s)/2 + 8}; mApply();
+}
+function mZoomAt(f, cx, cy) {
+  const ns = THREE.MathUtils.clamp(mz.s*f, .05, 12);
+  mz.x = cx - (cx - mz.x)*ns/mz.s; mz.y = cy - (cy - mz.y)*ns/mz.s; mz.s = ns; mApply();
+}
+function openModal(k) { mimg.onload = mFit; mimg.src = REFS[k].src; $('#mcap').textContent = REFS[k].cap; modal.classList.add('open'); if (mimg.complete) mFit(); }
+function closeModal() { modal.classList.remove('open'); }
+mwrap.addEventListener('wheel', e => { e.preventDefault(); mZoomAt(Math.exp(-e.deltaY*.0015), e.clientX, e.clientY); }, {passive:false});
+mwrap.addEventListener('pointerdown', e => { drag = [e.clientX - mz.x, e.clientY - mz.y]; mwrap.setPointerCapture(e.pointerId); mwrap.style.cursor = 'grabbing'; });
+mwrap.addEventListener('pointermove', e => { if (drag) { mz.x = e.clientX - drag[0]; mz.y = e.clientY - drag[1]; mApply(); } });
+mwrap.addEventListener('pointerup', () => { drag = null; mwrap.style.cursor = ''; });
+mwrap.addEventListener('dblclick', e => mZoomAt(2, e.clientX, e.clientY));
+$('#mzi').onclick = () => mZoomAt(1.5, mwrap.clientWidth/2, mwrap.clientHeight/2);
+$('#mzo').onclick = () => mZoomAt(1/1.5, mwrap.clientWidth/2, mwrap.clientHeight/2);
+$('#mfit').onclick = mFit;
+$('#mclose').onclick = closeModal;
+
+/* ---------- loop ---------- */
+const ease = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;
+const CYCLE = 1.1, TURN = .55;
+let cyc = {k:0, t:0, dropped:false}, vcmT = 0, last = performance.now();
+function tick() {
+  const now = performance.now();
+  const dt = THREE.MathUtils.clamp((now - last)/1000, 0, .05); last = now;
+  if (camAnim) {
+    const u = ease(THREE.MathUtils.clamp((now - camAnim.t0)/camAnim.dur, 0, 1));
+    camera.position.lerpVectors(camAnim.fromP, camAnim.toP, u);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, u);
+    if (u >= 1) camAnim = null;
+  }
+  // pill box slide
+  if (boxOut !== boxTarget) {
+    const prev = boxOut;
+    boxOut = boxTarget > boxOut ? Math.min(1, boxOut + dt*1.4) : Math.max(0, boxOut - dt*1.4);
+    if (boxTarget === 0 && boxOut === 0 && prev > 0) {
+      for (const c of [...boxGroup.children]) if (c.geometry === pillGeo) { boxGroup.remove(c); c.material.dispose(); }
+      restCount = 0;
+    }
+    placeAll(); drawScreen();
+  }
+  const docked = boxOut === 0 && explodeK < .01;
+  if (animOn && (docked || cyc.t > 0)) {
+    cyc.t += dt;
+    const s = STN[cyc.k], u = ease(Math.min(cyc.t/TURN, 1)), ang = (s.steps + u)*STEP;
+    s.rotor.rotation.y = s.psi0 - ang; s.horn.rotation.y = -ang;
+    if (cyc.t >= TURN && !cyc.dropped) { cyc.dropped = true; if (docked) spawnPill(s); }
+    if (cyc.t >= CYCLE) { s.steps++; cyc = {k:(cyc.k + 1) % STN.length, t:0, dropped:false}; }
+    vcmT += dt; vcmMover.position.z = .1*Math.sin(vcmT*2*Math.PI*6);
+  }
+  let redraw = false;
+  for (const s of STN) {
+    if (s.flash > 0) { s.flash -= dt; if (s.flash <= 0) redraw = true; }
+    const on = s.flash > 0;
+    s.beam.material.opacity = on ? .15 : .75;
+    s.led.material.color.setHex(on ? 0xff2a1a : 0x330000);
+  }
+  if (redraw) drawScreen();
+  stepPills(dt);
+  updateHover();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+drawScreen();
+resize(); renderList(); renderInfo(); applyLook();
+{ // deep link: #part=servo&inst=2&explode=0.5&box=1&anim=1
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.has('explode')) { explodeK = +q.get('explode'); $('#explode').value = explodeK; applyExplode(); }
+  if (q.get('box') === '1') $('#box').click();
+  if (q.get('anim') === '1') $('#anim').click();
+  if (PARTS[q.get('part')]) { select(q.get('part'), q.has('inst') ? +q.get('inst') : null, false); frameBox(selBox(), 1); }
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
