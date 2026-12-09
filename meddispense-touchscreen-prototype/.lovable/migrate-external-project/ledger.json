@@ -1,0 +1,54 @@
+{
+  "scope": "Clickable design prototype only; not a production migration",
+  "capabilities": [
+    {
+      "capability": "source code",
+      "source": "Uploaded Python/Tkinter screens and robot driver",
+      "outcome": "Use as reference for a React clickable prototype",
+      "status": "inspected",
+      "next_action": "None"
+    },
+    {
+      "capability": "schema and records",
+      "source": "Local JSON accounts, schedules, logs; stock CSV; no exports bundled",
+      "outcome": "Fake in-memory data only, as requested",
+      "status": "excluded-by-request",
+      "next_action": "None"
+    },
+    {
+      "capability": "auth identities and authorization",
+      "source": "Local salted password sign-in and caregiver checks",
+      "outcome": "Simulated name selection and PIN, no login service",
+      "status": "excluded-by-request",
+      "next_action": "None"
+    },
+    {
+      "capability": "hardware and uploaded bytes",
+      "source": "Servo drivers, camera and bundled TensorFlow Lite pill model; no cup photo",
+      "outcome": "No hardware or model execution; use one placeholder cup photo",
+      "status": "excluded-by-request",
+      "next_action": "None"
+    },
+    {
+      "capability": "external providers, endpoints, callbacks, webhooks, schedules and secrets",
+      "source": "Local robot reminder timers; no external service detected in inspected core/screens/demo",
+      "outcome": "Manual demo screen jumps; no background jobs or API calls",
+      "status": "excluded-by-request",
+      "next_action": "None"
+    },
+    {
+      "capability": "cutover",
+      "source": "Raspberry Pi Python application",
+      "outcome": "No production migration or cutover requested",
+      "status": "not-applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "verification",
+      "source": "Requested 800 by 480 touchscreen prototype",
+      "outcome": "All 15 demo screens fit exactly 800 \u00d7 480 with no internal scrolling and all buttons at least 60px tall. Verified simulated PIN entry, add patient, schedule save/readback, stock increment, both cup results and Done navigation, token page and loaded cup photo; 7 rule tests pass; no browser runtime errors.",
+      "status": "verified",
+      "next_action": "None"
+    }
+  ]
+}
